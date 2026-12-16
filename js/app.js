@@ -34,7 +34,7 @@
   function durText(m) { var l = durLabel(m); return t('dur', { n: l.n, u: l.u }); }
 
   /* ================= reusable die engine ================= */
-  // o: canvas, host, items(12), tex, draw(ctx,item,i,TS,dark), start, wob, onPreview(i), onSettle(i,changed), onTouch(), onTapFront()
+  // o: canvas, host, items(12), tex, draw(ctx,item,i,TS,dark), start, wob, flipOnDoubleTap, onPreview(i), onSettle(i,changed), onTouch(), onTapFront()
   function createDie(o) {
     var renderer;
     try { renderer = new THREE.WebGLRenderer({ canvas: o.canvas, antialias: true, alpha: true }); } catch (e) { return null; }
@@ -134,7 +134,7 @@
 
     var mode = 'settled', baseQ = faces[o.start || 0].target.clone(), snapTarget = null, snapFace = o.start || 0;
     var moved = false, pending = false, vx = 0, vy = 0, cubePx = 120, prevK = -1;
-    var down = false, lastX = 0, lastY = 0, lastT = 0, startT = 0, dist = 0;
+    var pointerId = null, lastFrontTap = null, lastX = 0, lastY = 0, lastT = 0, startT = 0, dist = 0;
     var wob = new THREE.Quaternion(), wobE = new THREE.Euler(), wa = 0, prev = 0, wobAmp = o.wob === undefined ? 1 : o.wob;
     var AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0);
     var qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
@@ -148,6 +148,10 @@
       var best = 0, bz = -2;
       faces.forEach(function (f, i) { tv.copy(f.n).applyQuaternion(baseQ); if (tv.z > bz) { bz = tv.z; best = i; } });
       return best;
+    }
+    function opposite(i) {
+      // The faces are ordered by adjacency. Opposite faces have opposite normals.
+      return faces.findIndex(function (f) { return f.n.dot(faces[i].n) < -0.999; });
     }
     function startSnap() { snapFace = nearest(); snapTarget = faces[snapFace].target; mode = 'snap'; }
     function pick(e) {
@@ -171,14 +175,15 @@
     resize();
 
     o.canvas.addEventListener('pointerdown', function (e) {
+      if (e.button > 0 || e.isPrimary === false || pointerId !== null) { lastFrontTap = null; return; }
       if (o.onTouch) o.onTouch();
-      down = true; mode = 'drag'; pending = false; vx = vy = 0; dist = 0;
+      pointerId = e.pointerId; mode = 'drag'; pending = false; vx = vy = 0; dist = 0;
       lastX = e.clientX; lastY = e.clientY; lastT = startT = performance.now();
       try { o.canvas.setPointerCapture(e.pointerId); } catch (err) {}
       o.canvas.classList.add('grabbing');
     });
     o.canvas.addEventListener('pointermove', function (e) {
-      if (!down) return;
+      if (e.pointerId !== pointerId) return;
       var now = performance.now(), dt = Math.max(0.001, (now - lastT) / 1000);
       var dx = e.clientX - lastX, dy = e.clientY - lastY, k = 1 / cubePx;
       rotate(dy * k, dx * k);
@@ -187,13 +192,22 @@
       lastX = e.clientX; lastY = e.clientY; lastT = now;
     });
     function release(e) {
-      if (!down) return;
-      down = false; o.canvas.classList.remove('grabbing');
-      var now = performance.now();
+      if (e.pointerId !== pointerId) return;
+      pointerId = null; o.canvas.classList.remove('grabbing');
+      var now = performance.now(), tap = lastFrontTap;
+      lastFrontTap = null;
       if (dist < 6 && now - startT < 350) {
         vx = vy = 0;
         var front = nearest();
         var k = e.type === 'pointerup' ? pick(e) : -1;
+        if (o.flipOnDoubleTap && k === front) {
+          if (tap && tap.face === front && tap.type === e.pointerType && now - tap.time <= 350 &&
+              Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= 24) {
+            k = opposite(front);
+          } else {
+            lastFrontTap = { face: front, type: e.pointerType, time: now, x: e.clientX, y: e.clientY };
+          }
+        }
         if (k >= 0 && k !== front) { snapFace = k; snapTarget = faces[k].target; mode = 'snap'; moved = true; }
         else { startSnap(); if (k === front && o.onTapFront) o.onTapFront(); }
       } else {
@@ -235,7 +249,7 @@
     requestAnimationFrame(frame);
 
     return {
-      goTo: function (i) { vx = vy = 0; pending = true; snapFace = i; snapTarget = faces[i].target; mode = 'snap'; },
+      goTo: function (i) { lastFrontTap = null; vx = vy = 0; pending = true; snapFace = i; snapTarget = faces[i].target; mode = 'snap'; },
       redraw: redraw, refresh: refresh, nearest: nearest
     };
   }
@@ -395,6 +409,7 @@
   /* ---- build both dice ---- */
   sdie = createDie({
     canvas: $('gl'), host: $('die'), items: SUBJECTS, tex: 512, draw: drawSubject, start: faceIndex(START),
+    flipOnDoubleTap: true,
     onTouch: function () { $('dlHint').classList.add('off'); },
     onPreview: function (i) { setHue(SUBJECTS[i].hue); $('dlName').textContent = SUBJECTS[i].name; },
     onSettle: function (i) { enter(SUBJECTS[i].key); }
@@ -461,7 +476,7 @@
   };
   /* language: switching reloads the page so every text comes from the new language pack */
   window.switchLang = function (lang) {
-    if (lang === I18N.lang()) return;
+    if (lang === I18N.preference()) return;
     if ((T.status === 'running' || T.status === 'paused') && T.kind === 'focus') {
       if (!confirm(t('lang.switchConfirm'))) return;
     }

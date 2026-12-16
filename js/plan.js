@@ -186,10 +186,19 @@
     }
     return out;
   }
-  function roadModel(plan) {
-    var n = plan.steps.length, here = PD.hereIndex(plan), ds = PD.dates(plan), end = PD.endDate(plan), left = GM.nDays(GM.startOfToday(), GM.parse(end));
+  function roadModel(plan, mini) {
+    var n = plan.steps.length, here = PD.hereIndex(plan);
+    var stages = plan.steps.map(function (s, i) {
+      // A preview starts at the plan colour even when its first stage is also its last.
+      var color = mini ? Countdown.journeyHue(plan.hue, i, Math.max(2, n)) : hue(plan, i);
+      return { title: s.title || t('pl.untitled'), status: s.status === 'done' ? 'done' : (i === here ? 'doing' : 'todo'),
+        hue: color };
+    });
+    if (mini) return { stages: stages, here: here, hue: plan.hue, seed: plan.id };
+    var ds = PD.dates(plan), end = PD.endDate(plan), left = GM.nDays(GM.startOfToday(), GM.parse(end));
+    stages.forEach(function (s, i) { s.fill = PD.stageFill(plan, i); s.from = ds[i].from; s.to = ds[i].to; });
     return {
-      stages: plan.steps.map(function (s, i) { return { title: s.title || t('pl.untitled'), status: s.status === 'done' ? 'done' : (i === here ? 'doing' : 'todo'), fill: PD.stageFill(plan, i), hue: hue(plan, i), from: ds[i].from, to: ds[i].to }; }),
+      stages: stages,
       phases: PD.phases(plan).filter(function (p) { return p.name; }), marks: timeMarks(plan), here: here, hue: plan.hue, seed: plan.id,
       goal: { lit: PD.progress(plan), text: fmtD(end, true), sub: left > 0 ? fmtDur(left) : t('pl.pastEnd'), long: Dodeca.isLong(PD.totalDays(plan)) }
     };
@@ -235,7 +244,7 @@
     closeMenu(); if (dlg.open) dlg.close();
     if (leave) { var f = leave; leave = null; f(); }
     hideToast();
-    document.body.classList.remove('v-plan'); main.className = 'pl-main'; main.style.removeProperty('--roadh');
+    document.body.classList.remove('v-plan', 'v-home'); main.className = 'pl-main'; main.style.removeProperty('--roadh');
     var h = location.hash || '#/', m = /^#\/p\/([\w-]+)(?:\/s\/([\w-]+))?$/.exec(h);
     var plan = m ? PD.get(m[1]) : null;
     if (m && !plan) { location.replace('#/'); return; }
@@ -284,14 +293,15 @@
     return { stages: stages, phases: [], marks: [], here: 3, hue: 185, seed: 'sample', goal: { lit: 0.25, text: '', sub: '' } };
   }
   function renderHome() {
-    PlanColor.apply(185);
+    document.body.classList.add('v-home');
+    PlanColor.apply(218);
     setCrumb([]); main.textContent = '';
     var plans = PD.list();
-    var hero = el('header', 'pl-hero'), glyph = el('i', 'pl-glyph'), hg = el('div', 'pl-hgroup'); glyph.setAttribute('aria-hidden', 'true');
-    hg.append(el('h1', '', t('pl.title')), el('p', '', t('pl.slogan'))); hero.append(glyph, hg); main.appendChild(hero);
+    var hero = el('header', 'pl-hero');
+    hero.append(el('h1', '', t('pl.title')), el('p', '', t('pl.slogan'))); main.appendChild(hero);
     var cards = el('div', 'pl-cards'), minis = [];
     plans.forEach(function (p) {
-      var a = el('a', 'pl-card'); a.href = '#/p/' + p.id; a.style.setProperty('--h', p.hue);
+      var a = el('a', 'pl-card'); a.href = '#/p/' + p.id;
       var mini = el('div', 'pl-mini'); a.appendChild(mini);
       var b = el('div', 'pl-cb'); b.appendChild(el('h3', '', p.title || t('pl.untitled')));
       b.appendChild(el('div', 'pl-cm', countsLine(p)));
@@ -325,7 +335,11 @@
     var roads = [], gone = false;
     requestAnimationFrame(function () {
       if (gone) return;
-      roads = minis.map(function (x) { var r = PlanRoad.create(x[1], { mini: true }); r.update(roadModel(x[0])); r.setFocus(Math.min(PD.hereIndex(x[0]), Math.max(0, x[0].steps.length - 1)), true); return r; });
+      roads = minis.map(function (x) {
+        var r = PlanRoad.create(x[1], { mini: true }), model = roadModel(x[0], true);
+        r.update(model); r.setFocus(Math.min(model.here, Math.max(0, model.stages.length - 1)), true);
+        return r;
+      });
       if (sample) { var r0 = PlanRoad.create(sample, { mini: true }); r0.update(sampleModel()); r0.setFocus(3, true); roads.push(r0); }
     });
     return function () { gone = true; roads.forEach(function (r) { r.destroy(); }); roads = []; };

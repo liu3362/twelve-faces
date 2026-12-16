@@ -3,20 +3,40 @@
  * with values filled in:          t('todo.count', {done: 2, all: 5})
  * Static HTML marks its text:     <span data-i18n="timer.sound"></span>
  *                                 data-i18n-placeholder / -aria-label / -title / -content work the same way.
- * Default language is English; the choice is remembered on this device. Switching reloads the page. */
+ * Follow the system on each page load unless the user picked a language. English is the fallback. */
 (function (global) {
   'use strict';
-  var packs = {}, order = [], KEY = 'tf-lang', DEFAULT = 'en', cur = null, missing = {};
+  var packs = Object.create(null), order = [], KEY = 'tf-lang', DEFAULT = 'en', cur = null, missing = {};
 
   function add(lang, table) {
     if (!packs[lang]) { packs[lang] = {}; order.push(lang); }
     for (var k in table) packs[lang][k] = table[k];
   }
-  function lang() {
-    if (cur) return cur;
+  function preference() {
     var v = null;
     try { v = localStorage.getItem(KEY); } catch (e) {}
-    cur = v && packs[v] ? v : DEFAULT;
+    return v && packs[v] ? v : 'system';
+  }
+  function systemLang() {
+    try {
+      var nav = global.navigator;
+      var tags = nav.languages && nav.languages.length ? nav.languages : [nav.language];
+      for (var i = 0; i < tags.length; i++) {
+        var locale;
+        try { locale = new Intl.Locale(tags[i].replace(/_/g, '-')); } catch (e) { continue; }
+        var id = locale.language;
+        // Respect explicit scripts, and infer the script for regional tags such as zh-HK.
+        if (id === 'zh' && locale.maximize().script === 'Hant') id = 'zh-TW';
+        if (id === 'pt') id = 'pt-BR';
+        if (packs[id]) return id;
+      }
+    } catch (e) { /* Browser language preferences may be unavailable. */ }
+    return DEFAULT;
+  }
+  function lang() {
+    if (cur) return cur;
+    var choice = preference();
+    cur = choice === 'system' ? systemLang() : choice;
     return cur;
   }
   function raw(key) {
@@ -48,10 +68,15 @@
     });
     document.documentElement.lang = t('lang.html');
   }
-  function setLang(l) { if (packs[l]) try { localStorage.setItem(KEY, l); } catch (e) {} }
+  function setLang(l) {
+    try {
+      if (l === 'system') localStorage.removeItem(KEY);
+      else if (packs[l]) localStorage.setItem(KEY, l);
+    } catch (e) {}
+  }
   /* every loaded language, named in its own language (from that pack's 'lang.name') */
   function langs() { return order.map(function (l) { return { id: l, name: packs[l]['lang.name'] || l }; }); }
 
-  global.I18N = { add: add, t: t, has: has, apply: apply, lang: lang, setLang: setLang, langs: langs };
+  global.I18N = { add: add, t: t, has: has, apply: apply, lang: lang, preference: preference, setLang: setLang, langs: langs };
   global.t = t;
 })(window);

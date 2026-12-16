@@ -114,13 +114,15 @@
     else { a.hidden = true; hint.hidden = false; }
   }
 
-  /* ---------- language: every loaded language pack, each named in its own language ---------- */
+  /* ---------- language: follow the system or pin a specific language ---------- */
   function renderLangs() {
     var box = document.getElementById('langPick'); box.textContent = '';
-    I18N.langs().forEach(function (l) {
+    var choice = I18N.preference(), options = I18N.langs();
+    options.unshift({ id: 'system', name: t('lang.system') });
+    options.forEach(function (l) {
       var b = el('button', 'lang-opt', l.name); b.type = 'button';
-      b.setAttribute('aria-pressed', l.id === I18N.lang() ? 'true' : 'false');
-      b.addEventListener('click', function () { if (l.id !== I18N.lang()) window.switchLang(l.id); });
+      b.setAttribute('aria-pressed', l.id === choice ? 'true' : 'false');
+      b.addEventListener('click', function () { window.switchLang(l.id); });
       box.appendChild(b);
     });
   }

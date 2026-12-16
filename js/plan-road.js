@@ -46,8 +46,11 @@
     var svg = sv('svg', { 'class': 'pr-svg' }); host.appendChild(svg);
     var gBack = sv('g', { 'class': 'pr-back' }, svg), gTiles = sv('g', { 'class': 'pr-tiles' }, svg), gMargin = sv('g', { 'class': 'pr-margin' }, svg), gMark = sv('g', { 'class': 'pr-mark' }, svg);
     var gFog = sv('g', { 'class': 'pr-fog' }, svg); svg.insertBefore(gFog, gMargin);
-    var dieCv = document.createElement('canvas'); dieCv.className = 'pr-die'; dieCv.setAttribute('aria-hidden', 'true'); host.appendChild(dieCv);
-    var dieCtx = dieCv.getContext('2d');
+    var dieCv, dieCtx;
+    if (!mini) {
+      dieCv = document.createElement('canvas'); dieCv.className = 'pr-die'; dieCv.setAttribute('aria-hidden', 'true'); host.appendChild(dieCv);
+      dieCtx = dieCv.getContext('2d');
+    }
 
     var W = 0, H = 0, Wv = 0, cx = 0, yTop = 0, yBot = 0, R = 0, hwB = 0, hwT = 0, dieR = 0, dpr = 1, padR = 0, padB = 0;
     var model = { stages: [], phases: [], marks: [], here: 0, hue: 185, seed: 'x', goal: { lit: 0, text: '' } };
@@ -68,14 +71,17 @@
       Wv = W - padR;                                                    // the part of the scene the road itself lives in (the rest lies under a panel)
       var phone = Wv < 520;
       cx = Wv / 2;
-      dieR = mini ? clamp(H * 0.12, 8, 15) : clamp(H * (phone ? 0.065 : 0.06), 15, 42);
+      dieR = mini ? 0 : clamp(H * (phone ? 0.065 : 0.06), 15, 42);
       yTop = mini ? Math.max(5, H * 0.06) : Math.round(Math.max(dieR * 2.1 + 14, 54 + dieR * 1.25));
       yBot = H - padB - (mini ? 3 : 9);
       R = Math.max(40, yBot - yTop);
       hwB = mini ? Wv * 0.46 : Math.min(Wv * (phone ? 0.475 : 0.42), 420);
       hwT = mini ? Wv * 0.07 : clamp(Wv * 0.05, 14, 38);
       svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-      dpr = Math.min(2, global.devicePixelRatio || 1); var dh = Math.round(yTop + dieR * 1.3); dieCv.width = Math.round(W * dpr); dieCv.height = Math.round(dh * dpr); dieCv.style.height = dh + 'px';
+      if (dieCv) {
+        dpr = Math.min(2, global.devicePixelRatio || 1);
+        var dh = Math.round(yTop + dieR * 1.3); dieCv.width = Math.round(W * dpr); dieCv.height = Math.round(dh * dpr); dieCv.style.height = dh + 'px';
+      }
       backdrop();
       return true;
     }
@@ -92,20 +98,19 @@
       var defs = sv('defs', {}, gBack);
       var sky = grad(defs, 'prSky', 'linearGradient', { x1: 0, y1: 0, x2: 0, y2: 1 }, [['0', 'pr-sky0'], ['1', 'pr-sky1']]);
       var gnd = grad(defs, 'prGnd', 'linearGradient', { x1: 0, y1: 0, x2: 0, y2: 1 }, [['0', 'pr-gnd0'], ['1', 'pr-gnd1']]);
-      var glow = grad(defs, 'prGlow', 'radialGradient', {}, [['0', 'pr-glow0'], ['1', 'pr-glow1']]);
-      var bloom = grad(defs, 'prBloom', 'radialGradient', {}, [['0', 'pr-bloom0'], ['1', 'pr-bloom1']]);
-      var beam = grad(defs, 'prBeam', 'linearGradient', { x1: 0, y1: 0, x2: 0, y2: 1 }, [['0', 'pr-beam0'], ['1', 'pr-beam1']]);
-      var coin = sv('radialGradient', { id: 'prCoinG', cx: '35%', cy: '30%', r: '70%' }, defs);
-      [['0', '#fff7cf'], ['0.58', '#e9bd4f'], ['1', '#b98a22']].forEach(function (st) { sv('stop', { offset: st[0], 'stop-color': st[1] }, coin); });
       sv('rect', { x: 0, y: 0, width: W, height: yTop + 1, fill: sky }, gBack);
       sv('rect', { x: 0, y: yTop, width: W, height: H - yTop, fill: gnd }, gBack);
       if (!mini) {
+        var glow = grad(defs, 'prGlow', 'radialGradient', {}, [['0', 'pr-glow0'], ['1', 'pr-glow1']]);
+        var bloom = grad(defs, 'prBloom', 'radialGradient', {}, [['0', 'pr-bloom0'], ['1', 'pr-bloom1']]);
+        var coin = sv('radialGradient', { id: 'prCoinG', cx: '35%', cy: '30%', r: '70%' }, defs);
+        [['0', '#fff7cf'], ['0.58', '#e9bd4f'], ['1', '#b98a22']].forEach(function (st) { sv('stop', { offset: st[0], 'stop-color': st[1] }, coin); });
         var rnd = rng(String(model.seed)), n = Math.round(W / 22);
         for (var i = 0; i < n; i++) sv('circle', { cx: (rnd() * W).toFixed(1), cy: (rnd() * (yTop - 4)).toFixed(1), r: (0.5 + rnd() * 1.2).toFixed(2), 'class': 'pr-star', style: 'animation-delay:' + (rnd() * 4).toFixed(2) + 's' }, gBack);
         sv('ellipse', { cx: cx, cy: yTop, rx: Wv * 0.72, ry: Math.max(60, yTop * 0.9), fill: bloom }, gBack);
         sv('circle', { cx: cx, cy: yTop - dieR * 0.5, r: dieR * 3.4, fill: glow }, gBack);
         for (var k = 1; k <= 9; k++) { var yy = yTop + (H - yTop) * Math.pow(k / 9, 2.2); sv('line', { x1: 0, y1: yy.toFixed(1), x2: W, y2: yy.toFixed(1), 'class': 'pr-grid' }, gBack); }
-      } else sv('ellipse', { cx: cx, cy: yTop, rx: Wv * 0.5, ry: Math.max(14, H * 0.2), fill: bloom }, gBack);
+      }
       for (var j = -6; j <= 6; j++) {                      // lines running off to the horizon, to give the ground some depth
         if (Math.abs(j) < 2 && mini) continue;
         var x2 = cx + j * (Wv * 0.22);
@@ -113,7 +118,9 @@
       }
       sv('line', { x1: 0, y1: yTop, x2: W, y2: yTop, 'class': 'pr-horizon' }, gBack);
       sv('polygon', { points: (cx - hwT) + ',' + yTop + ' ' + (cx + hwT) + ',' + yTop + ' ' + (cx + hwB) + ',' + yBot + ' ' + (cx - hwB) + ',' + yBot, 'class': 'pr-bed' }, gBack);
+      if (mini) return;
       /* the light of the goal falls down the road: far stages are hazed, near ones are clear */
+      var beam = grad(defs, 'prBeam', 'linearGradient', { x1: 0, y1: 0, x2: 0, y2: 1 }, [['0', 'pr-beam0'], ['1', 'pr-beam1']]);
       sv('polygon', { points: (cx - Math.max(8, dieR * 0.5)) + ',' + yTop + ' ' + (cx + Math.max(8, dieR * 0.5)) + ',' + yTop + ' ' + (cx + hwB) + ',' + yBot + ' ' + (cx - hwB) + ',' + yBot, fill: beam, 'pointer-events': 'none' }, gFog);
     }
     var uidn = Math.random().toString(36).slice(2, 7);
@@ -166,9 +173,10 @@
       var fsMax = mini ? 0 : (H > 560 ? 15.5 : 14), dpr = global.devicePixelRatio || 1, fsMin = dpr >= 1.75 && !coarse ? 8.6 : 9.6;      // the smallest name worth drawing: a sharp screen with a mouse reads smaller type than a phone held at arm's length
       for (k = 0; k < N; k++) {
         var tl = tiles[k], st = model.stages[k], y0 = ys[k], y1 = ys[k + 1], h = y0 - y1;
-        if (h < 0.7) { if (tl.on) { tl.g.style.display = 'none'; tl.on = false; } continue; }
+        if (!mini && h < 0.7) { if (tl.on) { tl.g.style.display = 'none'; tl.on = false; } continue; }
         if (!tl.on) { tl.g.style.display = ''; tl.on = true; }
-        var gap = h > 12 ? 1.1 : h > 5 ? 0.7 : 0.35, a = y0 - gap / 2, b = y1 + gap / 2, wa = hw(a), wb = hw(b);
+        var gap = mini ? Math.min(0.9, h * 0.2) : h > 12 ? 1.1 : h > 5 ? 0.7 : 0.35;
+        var a = y0 - gap / 2, b = y1 + gap / 2, wa = hw(a), wb = hw(b);
         tl.p.setAttribute('points', (cx - wa).toFixed(1) + ',' + a.toFixed(1) + ' ' + (cx + wa).toFixed(1) + ',' + a.toFixed(1) + ' ' + (cx + wb).toFixed(1) + ',' + b.toFixed(1) + ' ' + (cx - wb).toFixed(1) + ',' + b.toFixed(1));
         if (h > 9 && !mini) {                                                                   // a soft sheen across the upper part of a tile that is big enough to show it
           var ms = b + (a - b) * 0.46, wm = hw(ms);
@@ -235,10 +243,12 @@
     function markHere(ys) {
       var N = model.stages.length, hr = model.here;
       if (hr >= N || mini && hr < 0) return;
-      var y = (ys[hr] + ys[hr + 1]) / 2, x = mini ? cx : cx - hw(y) + 20, r = mini ? 3.4 : 10;       // on the full road it sits at the left end of the stage, out of the way of its name
+      var y = (ys[hr] + ys[hr + 1]) / 2;
+      if (mini) { sv('circle', { cx: cx, cy: y, r: 2.2, 'class': 'pr-dot' }, gMark); return; }
+      var x = cx - hw(y) + 20, r = 10;       // on the full road it sits at the left end of the stage, out of the way of its name
       sv('circle', { cx: x, cy: y, r: r + 2, 'class': 'pr-ping' }, gMark);
       sv('circle', { cx: x, cy: y, r: r, 'class': 'pr-coin' }, gMark);
-      if (!mini) sv('rect', { x: x - 3, y: y - 3, width: 6, height: 6, transform: 'rotate(45 ' + x + ' ' + y + ')', rx: 1, 'class': 'pr-coinj' }, gMark);
+      sv('rect', { x: x - 3, y: y - 3, width: 6, height: 6, transform: 'rotate(45 ' + x + ' ' + y + ')', rx: 1, 'class': 'pr-coinj' }, gMark);
     }
 
     /* ---------- moving the reading line ---------- */
@@ -271,7 +281,7 @@
       if (!reduced) dieRaf = requestAnimationFrame(dieLoop);
     }
 
-    var offTheme = global.Theme ? Theme.onChange(function () { if (dead || !host.isConnected) { offTheme(); return; } paintDie(global.performance ? performance.now() : 0); }) : null;      // day to night: the die is on a canvas, so it has to be painted again
+    var offTheme = !mini && global.Theme ? Theme.onChange(function () { if (dead || !host.isConnected) { offTheme(); return; } paintDie(global.performance ? performance.now() : 0); }) : null;      // day to night: the die is on a canvas, so it has to be painted again
 
     /* ---------- the model ---------- */
     function update(m) {
