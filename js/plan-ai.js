@@ -1,6 +1,6 @@
 /* plan-ai.js — what the AI does for a long-range plan. Every call returns a Promise and takes an AbortSignal.
  *   PlanAI.outline({title, end, days, hours, level, note}, signal) -> { ok, reason, summary, stages: [{phase, title, goal, days}], partial }
- *   PlanAI.draft(plan, i, want, signal)   -> { goal, tasks: [text], res: [{kind, title, note, q}], practice: [{q, hint}] }   (only the parts asked for in `want`)
+ *   PlanAI.draft(plan, i, want, signal)   -> { goal, tasks: [text], res: [{kind, title, note, q}], links, practice: [{q, hint}] }
  *   PlanAI.check(plan, i, item, signal)   -> { v: 'right'|'partly'|'wrong', fb, model }
  *   PlanAI.split(plan, i, k, signal)      -> [{title, goal, days}]
  *   PlanAI.ask(plan, i, history, onText, signal) -> the answer text (streamed through onText)
@@ -59,15 +59,25 @@
   /* ---------- one stage in detail ---------- */
   function draft(plan, i, want, signal) {
     var s = plan.steps[i], ds = PD.dates(plan)[i], parts = [], have = [];
+    function resTitle(x) { return x.title.replace(/https?:\/\/\S+/gi, '').trim() || x.kind; }
     var meth = arr(plan.models).concat(arr(s.models)).slice(0, 6);                      // methods the person chose: the steps should follow them where it fits
     if (meth.length) have.push(t('pl.p.useMethods', { list: meth.map(function (m) { return m.name + ' (' + arr(m.steps).slice(0, 6).join(' / ') + ')'; }).join('; ') }));
     if (want.tasks && s.tasks.length) have.push(t('pl.p.haveTasks', { list: s.tasks.slice(0, 30).map(function (x) { return x.t; }).join('; ') }));
-    if (want.res && s.res.length) have.push(t('pl.p.haveRes', { list: s.res.slice(0, 20).map(function (x) { return x.title; }).join('; ') }));
+    if (want.res && s.res.length) have.push(t('pl.p.haveRes', { list: s.res.slice(0, 20).map(resTitle).join('; ') }));
     if (want.practice && s.practice.length) have.push(t('pl.p.havePractice', { list: s.practice.slice(0, 20).map(function (x) { return x.q.replace(/\s+/g, ' ').slice(0, 80); }).join(' | ') }));
     ['goal', 'tasks', 'materials', 'practice'].forEach(function (k) {
       var key = k === 'materials' ? 'res' : k;
       if (want[key] || want[k]) parts.push(t('pl.p.part.' + k, { hours: plan.hours, days: s.days }));
     });
+    // The model sees titles and one-based positions, never a user's saved URLs.
+    // Keep the exact lists it saw even if the learner edits the stage during the request.
+    var tasks = s.tasks.slice(0, 30), res = s.res.slice(0, 20);
+    var link = (want.tasks && (want.res || res.length)) || (want.res && tasks.length);
+    if (link) {
+      if (!want.tasks) have.push(t('pl.p.linkTasks', { list: tasks.map(function (x) { return x.t; }).join(' | ') }));
+      if (!want.res) have.push(t('pl.p.linkRes', { list: res.map(resTitle).join(' | ') }));
+      parts.push(t('pl.p.part.links'));
+    }
     var prompt = t('pl.p.draft', {
       today: PD.today(), goal: plan.title, level: plan.level || t('none'), hours: plan.hours, outline: outlineList(plan, i), n: i + 1, title: s.title, days: s.days,
       from: fmtD(ds.from), to: fmtD(ds.to), sgoal: s.goal ? t('pl.p.itsGoal', { goal: s.goal }) : '', parts: parts.join('\n'), have: have.length ? '\n' + have.join('\n') : '', lang: lang()
@@ -76,10 +86,24 @@
       raw = raw || {};
       var out = {};
       if (want.goal) out.goal = line(raw.goal, 500);
-      if (want.tasks) out.tasks = arr(raw.tasks).map(function (x) { return line(x && x.t != null ? x.t : x, 240); }).filter(Boolean).slice(0, 14);
-      if (want.res) out.res = arr(raw.materials || raw.res).map(function (x) {
-        x = x || {}; return { kind: PD.KINDS.indexOf(x.kind) >= 0 ? x.kind : 'other', title: line(x.title, 160), note: line(x.note, 300), q: line(x.q || x.title, 120) };
-      }).filter(function (x) { return x.title; }).slice(0, 8);
+      if (want.tasks) {
+        tasks = arr(raw.tasks).slice(0, 14).map(function (x) { return line(x && x.t != null ? x.t : x, 240); });
+        out.tasks = tasks.filter(Boolean);
+      }
+      if (want.res) {
+        res = arr(raw.materials || raw.res).slice(0, 8).map(function (x) {
+          x = x || {}; return { kind: PD.KINDS.indexOf(x.kind) >= 0 ? x.kind : 'other', title: line(x.title, 160), note: line(x.note, 300), q: line(x.q || x.title, 120) };
+        });
+        out.res = res.filter(function (x) { return x.title; });
+      }
+      if (link) {
+        out.links = [];
+        arr(raw.links).slice(0, 60).forEach(function (pair) {
+          if (!Array.isArray(pair) || !Number.isInteger(pair[0]) || !Number.isInteger(pair[1])) return;
+          var task = tasks[pair[0] - 1], resource = res[pair[1] - 1];
+          if (task && resource && resource.title) out.links.push([task, resource]);
+        });
+      }
       if (want.practice) out.practice = arr(raw.practice).map(function (x) { x = x || {}; return { q: String(x.q == null ? '' : x.q).trim().slice(0, 1000), hint: line(x.hint, 400) }; }).filter(function (x) { return x.q; }).slice(0, 10);
       var any = (out.goal || '') || (out.tasks && out.tasks.length) || (out.res && out.res.length) || (out.practice && out.practice.length);
       if (!any) throw bad();

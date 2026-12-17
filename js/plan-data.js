@@ -1,7 +1,7 @@
 /* plan-data.js — the long-range plans: one big goal cut into dozens of stages, like a syllabus.
  * A plan:  { id, title, start, target, hours, level, note, hue, created, face, summary, ex, models: [method], steps: [stage] }
  * A stage: { id, title, phase, days, goal, status: 'todo'|'doing'|'done', doneOn,
- *            tasks: [{id, t, done}], res: [{id, kind, title, note, url, q}], practice: [{id, q, hint, a, fb, model, v}],
+ *            tasks: [{id, t, done, resIds?}], res: [{id, kind, title, note, url, q}], practice: [{id, q, hint, a, fb, model, v}],
  *            notes, results: [{id, text, url, date}], log: [{id, date, min, text}], models: [method] }
  * A method (a way of studying or working, copied into the plan or stage that uses it, so a shared plan carries them):
  *            { id, name, sum, steps: [text], d: [domain ids like 'sci.phys'], src: url, more: pasted text, by: 'lib'|'own'|'web'|'ai' }
@@ -22,7 +22,11 @@
   function int(v, lo, hi, d) { var n = parseInt(v, 10); if (isNaN(n)) n = d; return clamp(n, lo, hi); }
   function isoOk(s) { return typeof s === 'string' && !!GM.parse(s); }
   function today() { return GM.iso(GM.startOfToday()); }
-  function url(v) { v = String(v == null ? '' : v).trim(); return /^https?:\/\/[^\s]+$/i.test(v) && v.length <= 600 ? v : ''; }
+  function url(v) {
+    v = String(v == null ? '' : v).trim();
+    if (!/^https?:\/\/[^\s]+$/i.test(v) || v.length > 600) return '';
+    try { return new URL(v).hostname ? v : ''; } catch (e) { return ''; }
+  }
   function arr(v) { return Array.isArray(v) ? v : []; }
 
   /* ---------- cleaning (everything read from storage or an import goes through here) ---------- */
@@ -44,10 +48,15 @@
   function cleanStage(s) {
     s = s || {};
     var st = STATUS.indexOf(s.status) >= 0 ? s.status : 'todo';
-    return {
+    var stage = {
       id: s.id ? String(s.id).slice(0, 40) : uid('s'), title: line(s.title, 120), phase: line(s.phase, 60), days: int(s.days, 1, 3650, 14), goal: str(s.goal, 500),
       status: st, doneOn: st === 'done' && isoOk(s.doneOn) ? s.doneOn : '',
-      tasks: arr(s.tasks).map(function (x) { x = x || {}; return { id: x.id ? String(x.id).slice(0, 40) : uid('t'), t: line(x.t, 240), done: !!x.done }; }).filter(function (x) { return x.t; }).slice(0, 300),
+      tasks: arr(s.tasks).map(function (x) {
+        x = x || {};
+        var task = { id: x.id ? String(x.id).slice(0, 40) : uid('t'), t: line(x.t, 240), done: !!x.done };
+        if (Array.isArray(x.resIds)) task.resIds = x.resIds.slice(0, 100);
+        return task;
+      }).filter(function (x) { return x.t; }).slice(0, 300),
       res: arr(s.res).map(function (x) { x = x || {}; return { id: x.id ? String(x.id).slice(0, 40) : uid('r'), kind: KINDS.indexOf(x.kind) >= 0 ? x.kind : 'other', title: line(x.title, 160), note: line(x.note, 300), url: url(x.url), q: line(x.q, 120) }; })
         .filter(function (x) { return x.title || x.url; }).slice(0, 100),
       practice: arr(s.practice).map(function (x) { x = x || {}; return { id: x.id ? String(x.id).slice(0, 40) : uid('q'), q: str(x.q, 1000), hint: str(x.hint, 400), a: str(x.a, 6000), fb: str(x.fb, 2000), model: str(x.model, 3000), v: VERDICTS.indexOf(x.v) >= 0 ? x.v : '' }; })
@@ -58,6 +67,12 @@
       log: arr(s.log).map(function (x) { x = x || {}; return { id: x.id ? String(x.id).slice(0, 40) : uid('l'), date: isoOk(x.date) ? x.date : today(), min: int(x.min, 0, 1440, 0), text: line(x.text, 300) }; }).slice(0, 500),
       models: cleanModels(s.models, 12)
     };
+    // Missing means automatic suggestions. An explicit [] means no resources for this step.
+    var valid = new Set(stage.res.map(function (r) { return r.id; }));
+    stage.tasks.forEach(function (x) {
+      if (x.resIds) x.resIds = Array.from(new Set(x.resIds.filter(function (id) { return valid.has(id); })));
+    });
+    return stage;
   }
   function cleanPlan(p) {
     p = p || {};
@@ -118,6 +133,10 @@
   function hereIndex(plan) {
     for (var i = 0; i < plan.steps.length; i++) if (plan.steps[i].status !== 'done') return i;
     return plan.steps.length;
+  }
+  function nextOpen(plan, idx) {
+    for (var i = idx + 1; i < plan.steps.length; i++) if (plan.steps[i].status !== 'done') return i;
+    return hereIndex(plan);
   }
   /* the stage the calendar puts today in */
   function calendarIndex(plan) { var p = pos(plan, today()); return p < 0 ? 0 : Math.min(plan.steps.length, Math.floor(p)); }
@@ -194,8 +213,12 @@
     var i = indexOf(plan, id); if (i < 0) return null;
     var o = JSON.parse(JSON.stringify(plan.steps[i]));
     o.id = uid('s'); o.status = 'todo'; o.doneOn = ''; o.notes = ''; o.results = []; o.log = [];
-    o.tasks.forEach(function (x) { x.id = uid('t'); x.done = false; });
-    o.res.forEach(function (x) { x.id = uid('r'); });
+    var copies = new Map();
+    o.res.forEach(function (x) { var original = x.id; x.id = uid('r'); copies.set(original, x.id); });
+    o.tasks.forEach(function (x) {
+      x.id = uid('t'); x.done = false;
+      if (x.resIds) x.resIds = x.resIds.map(function (id) { return copies.get(id); });
+    });
     o.practice.forEach(function (x) { x.id = uid('q'); x.a = ''; x.fb = ''; x.model = ''; x.v = ''; });
     var s = cleanStage(o); plan.steps.splice(i + 1, 0, s); save(); return s;
   }
@@ -272,8 +295,8 @@
   function exportPlan(plan, full) {
     var o = JSON.parse(JSON.stringify(plan));
     var out = { app: 'twelve-faces', kind: 'plan', v: 1, plan: { title: o.title, hours: o.hours, level: o.level, note: o.note, summary: o.summary, hue: o.hue, models: o.models, steps: o.steps.map(function (s) {
-      var r = { title: s.title, phase: s.phase, days: s.days, goal: s.goal, tasks: s.tasks.map(function (x) { return { t: x.t, done: full ? x.done : false }; }),
-        res: s.res.map(function (x) { return { kind: x.kind, title: x.title, note: x.note, url: x.url, q: x.q }; }), practice: s.practice.map(function (x) { return full ? { q: x.q, hint: x.hint, a: x.a, fb: x.fb, model: x.model, v: x.v } : { q: x.q, hint: x.hint }; }) };
+      var r = { title: s.title, phase: s.phase, days: s.days, goal: s.goal, tasks: s.tasks.map(function (x) { return { t: x.t, done: full ? x.done : false, resIds: x.resIds }; }),
+        res: s.res.map(function (x) { return { id: x.id, kind: x.kind, title: x.title, note: x.note, url: x.url, q: x.q }; }), practice: s.practice.map(function (x) { return full ? { q: x.q, hint: x.hint, a: x.a, fb: x.fb, model: x.model, v: x.v } : { q: x.q, hint: x.hint }; }) };
       r.models = s.models;
       if (full) { r.status = s.status; r.doneOn = s.doneOn; r.notes = s.notes; r.results = s.results; r.log = s.log; }
       return r;
@@ -330,6 +353,11 @@
     [['pl.ex.t1', 1], ['pl.ex.t2', 1], ['pl.ex.t3', 0], ['pl.ex.t4', 0], ['pl.ex.t5', 0]].forEach(function (x) { p.steps[3].tasks.push({ id: uid('t'), t: t(x[0]), done: !!x[1] }); });
     p.steps[3].res.push({ id: uid('r'), kind: 'book', title: t('pl.ex.r1'), note: t('pl.ex.r1n'), url: '', q: t('pl.ex.r1') });
     p.steps[3].res.push({ id: uid('r'), kind: 'video', title: t('pl.ex.r2'), note: t('pl.ex.r2n'), url: '', q: t('pl.ex.r2') });
+    var sample = p.steps[3];
+    sample.tasks[0].resIds = [sample.res[0].id];
+    sample.tasks[1].resIds = [sample.res[1].id];
+    sample.tasks[2].resIds = [sample.res[0].id, sample.res[1].id];
+    sample.tasks[3].resIds = [sample.res[0].id];
     p.steps[3].practice.push({ id: uid('q'), q: t('pl.ex.q1'), hint: t('pl.ex.q1h'), a: '', fb: '', model: '', v: '' });
     p.steps[3].practice.push({ id: uid('q'), q: t('pl.ex.q2'), hint: t('pl.ex.q2h'), a: '', fb: '', model: '', v: '' });
     S().plans.push(p); save(); return p;
@@ -339,7 +367,7 @@
     KEY: KEY, KINDS: KINDS, HUES: HUES, load: load, save: save, list: list, get: get, create: create, remove: remove, snapshot: snapshot, restore: restore,
     uid: uid, today: today, url: url, cleanStage: cleanStage, cleanPlan: cleanPlan, cleanModel: cleanModel, cleanModels: cleanModels, lastError: function () { return lastError; },
     dates: dates, totalDays: totalDays, endDate: endDate, dayOf: dayOf, pos: pos, hereIndex: hereIndex, calendarIndex: calendarIndex, reschedule: reschedule, fitDays: fitDays, fitToTarget: fitToTarget,
-    stageFill: stageFill, progress: progress, counts: counts, minutes: minutes,
+    stageFill: stageFill, progress: progress, counts: counts, minutes: minutes, nextOpen: nextOpen,
     indexOf: indexOf, addStage: addStage, removeStage: removeStage, nudge: nudge, moveStage: moveStage, dupStage: dupStage, replaceStage: replaceStage, setStatus: setStatus,
     phases: phases, renamePhase: renamePhase, startPhaseAt: startPhaseAt,
     applyOutline: applyOutline, parseOutlineText: parseOutlineText, exportPlan: exportPlan, importPlan: importPlan, fromGoal: fromGoal, example: example

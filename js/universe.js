@@ -36,7 +36,7 @@
     var sel = null, hover = null, hi = null, drag = null, ptr = { x: -1e4, y: -1e4, in: false };
     var offS = 0, OFFK = 0.85;                               // the group of cells is re-centred in the ball: most of what you have is ahead of you, and the ball should not lean right
     var wave = new Float32Array(MB), wv = new Float32Array(MB), ballPts = new Float32Array(MB * 2);
-    var introT = -1, INTRO = 8, zoom = 1, introBall = 1, introCell = 1, introSeen = false, introPop = false;
+    var introElapsed = -1, INTRO = 8, zoom = 1, introBall = 1, introCell = 1, introPop = false;
     var reduced = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
     var font = 'system-ui, sans-serif', stars = [], galaxies = [], ballPath = null;
     var cbSelect = opts.onSelect || function () {}, cbHover = opts.onHover || function () {};
@@ -377,6 +377,8 @@
     }
     function drawIntro(p) {
       var live = cells.filter(function (c) { return !c.dying; }), n = live.length, S = Math.min(W, H) * 0.5;
+      // Increase acceleration 2.5 seconds into each replay.
+      var late = Math.max(0, p - 2.5), orbitTime = p + 0.25 * p * p + 0.12 * late * late * late;
       var B = smooth((p - 2.2) / 1.8), C = smooth((p - 3.7) / 2.8);
       zoom = lerp(1.5, 1.0, ease((p - 1.0) / 5.6));
       introBall = lerp(0.1, 1, C); introCell = C;
@@ -384,17 +386,17 @@
       ctx.save(); ctx.translate(cx, cy); ctx.scale(zoom, zoom);
       var alphaSys = 1 - smooth((p - 5.0) / 1.4);
       // the sun
-      var sunR = S * lerp(0.075, 0.03, B) * (1 + 0.04 * Math.sin(T * 3)), sunA = (1 - C * 0.9) * (0.5 + 0.5 * smooth(p / 1.2));
+      var sunR = S * lerp(0.075, 0.03, B) * (1 + 0.04 * Math.sin(p * 3)), sunA = (1 - C * 0.9) * (0.5 + 0.5 * smooth(p / 1.2));
       var sg = ctx.createRadialGradient(0, 0, 0, 0, 0, sunR * 4.2);
       sg.addColorStop(0, 'rgba(255,248,220,' + sunA + ')'); sg.addColorStop(0.18, 'rgba(255,205,110,' + (0.9 * sunA) + ')'); sg.addColorStop(0.45, 'rgba(255,140,60,' + (0.3 * sunA) + ')'); sg.addColorStop(1, 'rgba(255,120,40,0)');
       ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, sunR * 4.2, 0, TAU); ctx.fill();
-      ctx.save(); ctx.rotate(T * 0.25); ctx.fillStyle = 'rgba(255,230,170,' + (0.1 * sunA) + ')';
+      ctx.save(); ctx.rotate(p * 0.25); ctx.fillStyle = 'rgba(255,230,170,' + (0.1 * sunA) + ')';
       for (var r = 0; r < 8; r++) { ctx.rotate(TAU / 8); ctx.beginPath(); ctx.moveTo(sunR * 0.8, -sunR * 0.12); ctx.lineTo(sunR * 3.6, 0); ctx.lineTo(sunR * 0.8, sunR * 0.12); ctx.fill(); }
       ctx.restore();
       // orbits and planets
       var targets = [];
       live.forEach(function (c, i) {
-        var o = orbitOf(c, i, n), ang = o.ph + T * o.w * (1 + 0.2 * B), rad = o.a * pull;
+        var o = orbitOf(c, i, n), ang = o.ph + orbitTime * o.w, rad = o.a * pull;
         var ox = Math.cos(ang) * rad, oy = Math.sin(ang) * rad * squash;
         var ct = Math.cos(o.tilt), st = Math.sin(o.tilt), ex = ox * ct - oy * st, ey = ox * st + oy * ct;
         if (alphaSys > 0.02) {
@@ -403,33 +405,36 @@
         }
         var gx = lerp(ex, c.x + c.qx, C), gy = lerp(ey, c.y + c.qy, C);
         var dieR = lerp(S * 0.034 * (0.75 + 0.5 * c.d.w / 2), clamp(c.minR * 0.62, 6, 1e9), C);
-        targets.push({ c: c, x: gx, y: gy, r: dieR });
+        targets.push({ c: c, x: gx, y: gy, r: dieR, spin: o.ph + p * (2 * c.spinV + 0.8) });
       });
       targets.sort(function (a, b) { return a.y - b.y; });
       var pa = Math.max(0, 1 - C * 1.6);
       targets.forEach(function (t) {
         if (pa <= 0.02) return;
         var hh = t.c.d.hue;
-        Dodeca.paint(ctx, { x: t.x, y: t.y, r: t.r, style: t.c.style, spin: t.c.spin * 2 + T * 0.8, lit: t.c.d.lit != null ? t.c.d.lit * 12 : 12 * clamp(-t.c.d.start / Math.max(1, t.c.d.end - t.c.d.start), 0, 1), hue: hh, sat: 80, lum: 62, alpha: pa, glow: 0.8 });
+        Dodeca.paint(ctx, { x: t.x, y: t.y, r: t.r, style: t.c.style, spin: t.spin, lit: t.c.d.lit != null ? t.c.d.lit * 12 : 12 * clamp(-t.c.d.start / Math.max(1, t.c.d.end - t.c.d.start), 0, 1), hue: hh, sat: 80, lum: 62, alpha: pa, glow: 0.8 });
       });
       ctx.restore();
     }
 
     /* ---------- the frame ---------- */
+    function resetFrameClock() { last = 0; }
+    function endIntro() { introElapsed = -1; zoom = 1; introBall = 1; introCell = 1; }
     function frame(now) {
       if (!alive) return;
       raf = requestAnimationFrame(frame);
       if (document.hidden) { last = 0; return; }
       if (mini && last && now - last < 30) return;           // the little orb only needs ~30 fps
-      var dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+      // Only the springs need a capped time step. The intro follows visible playback time.
+      var elapsed = (now - (last || now)) / 1000, dt = Math.min(0.05, elapsed); last = now;
       var sub = Math.max(1, Math.ceil(dt / (1 / 55))), i; for (i = 0; i < sub; i++) step(dt / sub);
-      var ip = introT >= 0 ? T - introT : -1;
-      if (ip >= INTRO) { introT = -1; ip = -1; zoom = 1; introBall = 1; introCell = 1; }
+      if (introElapsed >= 0) introElapsed += elapsed;
+      if (introElapsed >= INTRO) endIntro();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (mini) ctx.clearRect(0, 0, W, H); else drawSky();
-      if (ip >= 0) {
-        if (ip > 5.9 && !introPop) { introPop = true; for (i = 0; i < MB; i++) wv[i] += 26 * WS; }     // the ball snaps shut
-        drawIntro(ip);                                       // sets zoom / introBall / introCell for the ball below
+      if (introElapsed >= 0) {
+        if (introElapsed > 5.9 && !introPop) { introPop = true; for (i = 0; i < MB; i++) wv[i] += 26 * WS; }     // the ball snaps shut
+        drawIntro(introElapsed);                             // sets zoom / introBall / introCell for the ball below
         if (introCell > 0.01) {
           ctx.save(); ctx.translate(cx, cy); ctx.scale(zoom * introBall, zoom * introBall);
           buildBall(); drawBallBack(introCell); drawCells(introCell); drawMembrane(introCell);
@@ -466,7 +471,7 @@
       if (id !== hover) { hover = id; cbHover(id, p.sx, p.sy); } else if (id) cbHover(id, p.sx, p.sy);
     }
     function onDown(ev) {
-      if (introT >= 0) return;
+      if (introElapsed >= 0) return;
       var p = toWorld(ev), c = cellAt(p.x, p.y);
       if (c) { drag = { c: c, x: c.x, y: c.y, ox: p.x - c.x, oy: p.y - c.y, sx: p.sx, sy: p.sy, moved: false }; try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} }
       else { var ang = Math.atan2(p.y, p.x), d = Math.hypot(p.x, p.y); if (d < R * 1.1) ripple(ang, 30); if (sel) { sel = null; cbSelect(null); } }
@@ -479,6 +484,7 @@
     }
     function onLeave() { ptr.in = false; if (hover) { hover = null; cbHover(null); } canvas.style.cursor = 'default'; }
     if (!mini) {
+      document.addEventListener('visibilitychange', resetFrameClock);
       canvas.addEventListener('pointermove', onMove); canvas.addEventListener('pointerdown', onDown);
       canvas.addEventListener('pointerup', onUp); canvas.addEventListener('pointercancel', onUp); canvas.addEventListener('pointerleave', onLeave);
     }
@@ -494,9 +500,13 @@
       select: function (id) { sel = id || null; },
       highlight: function (id) { hi = id || null; },
       selected: function () { return sel; },
-      playIntro: function () { if (reduced || mini) return; introT = T; introSeen = true; introPop = false; cells.forEach(function (c) { c.s = 1; c.sv = 0; }); },
-      introRunning: function () { return introT >= 0; },
-      skipIntro: function () { if (introT >= 0) { introT = -1; zoom = 1; introBall = 1; introCell = 1; } },
+      playIntro: function () {
+        if (reduced || mini) return;
+        resetFrameClock(); introElapsed = 0; introPop = false;
+        cells.forEach(function (c) { c.s = 1; c.sv = 0; });
+      },
+      introRunning: function () { return introElapsed >= 0; },
+      skipIntro: endIntro,
       resize: measure,
       setPadding: function (p) { pad = p; measure(); },
       cellAt: function (x, y) { var c = cellAt(x - cx, y - cy); return c ? c.id : null; },
@@ -505,7 +515,11 @@
       count: function () { return cells.length; },
       snapshot: function () { return canvas.toDataURL('image/png'); },
       ripple: function (a, f) { ripple(a, f); },
-      destroy: function () { alive = false; cancelAnimationFrame(raf); if (ro) ro.disconnect(); canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp); canvas.removeEventListener('pointerleave', onLeave); }
+      destroy: function () {
+        alive = false; cancelAnimationFrame(raf); if (ro) ro.disconnect();
+        document.removeEventListener('visibilitychange', resetFrameClock);
+        canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp); canvas.removeEventListener('pointerleave', onLeave);
+      }
     };
   }
   global.Universe = { create: create };

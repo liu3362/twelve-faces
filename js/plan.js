@@ -89,9 +89,10 @@
   /* ---------- a small pop-up menu ---------- */
   var openMenu = null;
   function closeMenu() { if (openMenu) { openMenu.node.remove(); document.removeEventListener('pointerdown', openMenu.off, true); document.removeEventListener('keydown', openMenu.key, true); window.removeEventListener('scroll', openMenu.sc, true); var a = openMenu.anchor; openMenu = null; if (a && a.isConnected) a.setAttribute('aria-expanded', 'false'); } }
-  function menu(anchor, items) {
+  function menu(anchor, items, columns) {
     closeMenu();
-    var node = el('div', 'pl-menu'); node.setAttribute('role', 'menu');
+    var node = el('div', columns ? 'pl-menu pl-sources' : 'pl-menu'); node.setAttribute('role', 'menu');
+    if (columns) node.setAttribute('aria-orientation', 'horizontal');
     items.forEach(function (it) {
       if (it.sep) { node.appendChild(el('hr')); return; }
       var b = it.href ? el('a') : el('button'); if (!it.href) b.type = 'button'; else { b.href = it.href; b.target = '_blank'; b.rel = 'noopener noreferrer'; }
@@ -102,8 +103,9 @@
       b.addEventListener('click', function () { closeMenu(); if (it.fn) it.fn(); });
       node.appendChild(b);
     });
-    document.body.appendChild(node);
-    var r = anchor.getBoundingClientRect(), w = node.offsetWidth, h = node.offsetHeight;
+    // A modal dialog makes everything outside it inert, including menus on the body.
+    (dlg.contains(anchor) ? dlg : document.body).appendChild(node);
+    var r = (anchor.closest('.pl-choice') || anchor).getBoundingClientRect(), w = node.offsetWidth, h = node.offsetHeight;
     var left = clamp(r.right - w, 8, window.innerWidth - w - 8), top = r.bottom + 6;
     if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
     node.style.left = left + 'px'; node.style.top = top + 'px';
@@ -111,13 +113,13 @@
     var m = { node: node, anchor: anchor, t0: Date.now() };
     m.off = function (e) { if (!node.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) closeMenu(); };
     m.key = function (e) {
-      if (e.key === 'Escape') { e.stopPropagation(); closeMenu(); if (anchor.isConnected) anchor.focus(); }
-      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(); if (anchor.isConnected) anchor.focus(); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || (columns && (e.key === 'ArrowRight' || e.key === 'ArrowLeft'))) {
         e.preventDefault(); var bs = [].slice.call(node.querySelectorAll('button:not([disabled]),a')), k = bs.indexOf(document.activeElement);
-        bs[(k + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length].focus();
+        bs[(k + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length].focus();
       }
     };
-    var sp = anchor.closest ? anchor.closest('.pl-panel') : null, y0 = sp ? sp.scrollTop : 0, w0 = window.scrollY;
+    var sp = anchor.closest('.pl-panel, .pl-dlg'), y0 = sp ? sp.scrollTop : 0, w0 = window.scrollY;
     m.sc = function (e) {                                   // scrolling closes the menu, but not the scroll that brought the button into view (its event can arrive a few frames after the click)
       if (Date.now() - m.t0 < 300 || node.contains(e.target)) return;
       var cur = e.target === document ? window.scrollY : e.target.scrollTop, base = e.target === sp ? y0 : e.target === document ? w0 : null;
@@ -131,11 +133,15 @@
 
   /* ---------- dialogs ---------- */
   function openDialog(node, opt) {
+    closeMenu();
     dlg.textContent = ''; dlg.appendChild(node); dlg._onClose = opt && opt.onClose || null; dlg.classList.toggle('wide', !!(opt && opt.wide));
     if (!dlg.open) dlg.showModal();
   }
   function closeDialog() { if (dlg.open) dlg.close(); }
-  dlg.addEventListener('close', function () { var f = dlg._onClose; dlg._onClose = null; dlg.textContent = ''; if (f) f(); });
+  dlg.addEventListener('close', function () {
+    if (openMenu && dlg.contains(openMenu.node)) closeMenu();
+    var f = dlg._onClose; dlg._onClose = null; dlg.textContent = ''; if (f) f();
+  });
   dlg.addEventListener('click', function (e) { if (e.target === dlg && !dlg._locked) closeDialog(); });
   /* a one-line question */
   function askText(title, label, value, done, extra) {
@@ -230,8 +236,56 @@
   }
 
   /* ---------- small persistent view settings (which phases are folded) ---------- */
-  function uiGet() { try { return JSON.parse(localStorage.getItem('tf-plans-ui') || '{}') || {}; } catch (e) { return {}; } }
+  function uiGet() {
+    try {
+      var o = JSON.parse(localStorage.getItem('tf-plans-ui') || '{}');
+      if (o && typeof o === 'object' && !Array.isArray(o)) return o;
+    } catch (e) {}
+    return {};
+  }
   function uiSet(o) { try { localStorage.setItem('tf-plans-ui', JSON.stringify(o)); } catch (e) {} }
+  // Store only a pointer. Task names, completion and links always come from the live plan.
+  function remember(plan, stage, worked) {
+    if (stage.status === 'done' || (!worked && !stage.tasks.length && stage.status !== 'doing')) return;
+    var ui = uiGet(), prev = ui['#resume'];
+    if (prev && prev.plan === plan.id && prev.stage === stage.id && (!worked || prev.worked)) return;
+    // Reading ahead should not displace work in progress.
+    if (!worked && prev && prev.worked) {
+      var p = PD.get(prev.plan), active = p && p.steps[PD.indexOf(p, prev.stage)];
+      if (active && active.status !== 'done') return;
+    }
+    ui['#resume'] = { plan: plan.id, stage: stage.id, worked: !!worked };
+    uiSet(ui);
+  }
+  function resumeLink() {
+    var last = uiGet()['#resume'], plan = last && PD.get(last.plan);
+    var idx;
+    if (plan) {
+      idx = PD.indexOf(plan, last.stage);
+      if (idx < 0 || plan.steps[idx].status === 'done') idx = PD.nextOpen(plan, idx);
+    } else {
+      // An older plan has no pointer. Use an unambiguous stage already in progress.
+      var active = [];
+      PD.list().forEach(function (p) {
+        p.steps.forEach(function (s, i) { if (s.status === 'doing' && !p.ex) active.push({ plan: p, idx: i }); });
+      });
+      if (active.length !== 1) return null;
+      plan = active[0].plan; idx = active[0].idx;
+    }
+    var s = plan.steps[idx];
+    if (!s) return null;
+    var task = s.tasks.find(function (x) { return !x.done; });
+    var a = el('a', 'pl-resume'), copy = el('div', 'copy'), meta = [plan.title || t('pl.untitled'), t('pl.card.at', { i: idx + 1, n: plan.steps.length })];
+    if (s.tasks.length) meta.push(t('pl.s.stepsDone', { done: s.tasks.filter(function (x) { return x.done; }).length, all: s.tasks.length }));
+    a.href = '#/p/' + plan.id + '/s/' + s.id;
+    PlanColor.setHue(a, hue(plan, idx));
+    var line = el('div', 'meta');
+    line.append(el('strong', '', t('pl.s.resume')), el('span', '', meta.join(' · ')));
+    copy.append(line, el('b', '', task ? task.t : (s.tasks.length ? t('pl.nx.allDone') : s.title || t('pl.nx.addFirst'))));
+    var go = el('span', 'pl-btn main', t('pl.s.continue')); go.appendChild(ic('chev', 14));
+    a.append(copy, go);
+    return a;
+  }
 
   /* the soft fade under the floating top bar only shows once the page has been scrolled */
   var scRaf = 0;
@@ -299,6 +353,8 @@
     var plans = PD.list();
     var hero = el('header', 'pl-hero');
     hero.append(el('h1', '', t('pl.title')), el('p', '', t('pl.slogan'))); main.appendChild(hero);
+    var resume = resumeLink();
+    if (resume) main.appendChild(resume);
     var cards = el('div', 'pl-cards'), minis = [];
     plans.forEach(function (p) {
       var a = el('a', 'pl-card'); a.href = '#/p/' + p.id;
@@ -955,7 +1011,7 @@
     fill(); openDialog(box);
   }
 
-  global.PlanUI = { el: el, ic: ic, btn: btn, clamp: clamp, debounce: debounce, autosize: autosize, fmtD: fmtD, fmtRange: fmtRange, fmtDur: fmtDur, fmtMin: fmtMin, hue: hue, toast: toast, withUndo: withUndo, menu: menu, closeMenu: closeMenu,
+  global.PlanUI = { el: el, ic: ic, btn: btn, clamp: clamp, debounce: debounce, autosize: autosize, fmtD: fmtD, fmtRange: fmtRange, fmtDur: fmtDur, fmtMin: fmtMin, hue: hue, toast: toast, withUndo: withUndo, menu: menu, closeMenu: closeMenu, remember: remember,
     openDialog: openDialog, closeDialog: closeDialog, askText: askText, aiReady: aiReady, aiFail: aiFail, openAiSetup: openAiSetup, withAi: withAi, aiNote: aiNote, setCrumb: setCrumb, roadModel: roadModel, main: main, openEditPlan: openEditPlan, reduced: reduced, goTo: goTo, slab: slab, numFor: numFor, refresh: function () { if (currentRefresh) currentRefresh(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', route); else route();     // (plan-stage.js is loaded after this file, so wait for every script)
 })(window);

@@ -17,19 +17,31 @@
   function field(label, node, id) { var d = el('div', 'pl-f'), l = el('label', 'pl-lbl', label); node.id = id; l.htmlFor = id; d.append(l, node); return d; }
   var KIND_NAME = { book: 'pl.k.book', video: 'pl.k.video', course: 'pl.k.course', web: 'pl.k.web', tool: 'pl.k.tool', other: 'pl.k.other' };
 
-  /* where to look for a book, a video, a course: links the page builds itself (the AI is never trusted with web addresses) */
-  function searchLinks(r) {
-    var q = encodeURIComponent(r.q || r.title), zh = /^zh/i.test(t('lang.html')), L = [];
-    var bing = { label: 'Bing', href: 'https://www.bing.com/search?q=' + q }, goog = { label: 'Google', href: 'https://www.google.com/search?q=' + q };
-    if (r.kind === 'video') L = zh ? [{ label: 'Bilibili', href: 'https://search.bilibili.com/all?keyword=' + q }, { label: 'YouTube', href: 'https://www.youtube.com/results?search_query=' + q }]
-      : [{ label: 'YouTube', href: 'https://www.youtube.com/results?search_query=' + q }, { label: 'Bing Videos', href: 'https://www.bing.com/videos/search?q=' + q }];
-    else if (r.kind === 'book') L = zh ? [{ label: '豆瓣读书 · Douban', href: 'https://search.douban.com/book/subject_search?search_text=' + q }, bing]
-      : [{ label: 'Open Library', href: 'https://openlibrary.org/search?q=' + q }, { label: 'Google Books', href: 'https://www.google.com/search?tbm=bks&q=' + q }];
-    else if (r.kind === 'course') L = zh ? [{ label: '中国大学MOOC', href: 'https://www.icourse163.org/search.htm?search=' + q }, { label: 'Bilibili', href: 'https://search.bilibili.com/all?keyword=' + q }]
-      : [{ label: 'Coursera', href: 'https://www.coursera.org/search?query=' + q }, { label: 'YouTube', href: 'https://www.youtube.com/results?search_query=' + q }];
-    else if (r.kind === 'tool') L = [{ label: 'GitHub', href: 'https://github.com/search?q=' + q }, zh ? bing : goog];
-    else L = zh ? [bing, goog] : [goog, bing];
-    return L;
+  var guide = global.PlanGuide;
+  function findButton(r) {
+    var find = btn(t('pl.s.find'), 'sm', null);
+    find.setAttribute('aria-haspopup', 'menu'); find.setAttribute('aria-expanded', 'false');
+    find.addEventListener('click', function () {
+      if (find.getAttribute('aria-expanded') === 'true') { U.closeMenu(); return; }
+      U.menu(find, guide.searchLinks(r).map(function (l) { return { label: l.label, icon: 'ext', href: l.href }; }), true);
+    });
+    return find;
+  }
+  function directLink(r) {
+    var a = el('a', 'pl-btn main sm');
+    a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.append(document.createTextNode(t('pl.s.open')), ic('ext', 13));
+    return a;
+  }
+  function resourceRow(r, className) {
+    var item = r.url ? directLink(r) : findButton(r);
+    item.className = className;
+    item.title = [r.title || r.url, r.note].filter(Boolean).join(' · ');
+    item.setAttribute('aria-label', t(r.url ? 'pl.s.open' : 'pl.s.find') + ' ' + item.title);
+    item.replaceChildren(ic(r.kind, 15), el('span', 'name', r.title || r.url));
+    if (r.note) item.appendChild(el('span', 'detail', r.note));
+    item.appendChild(ic(r.url ? 'ext' : 'fold', 13));
+    return item;
   }
 
   function render(plan, idx) {
@@ -99,31 +111,61 @@
       Dodeca.paint(c, { x: w / 2, y: w / 2, r: w * 0.43, spin: 0.6 + (U.reduced ? 0 : tm * 0.00028), style: Dodeca.styleOf('p:' + plan.id, Dodeca.isLong(PD.totalDays(plan))), hl: 0, lit: Math.round(PD.stageFill(plan, idx) * 12), hue: 46, sat: 94, lum: 62, light: false, alpha: 1 });
     }
     function dieLoop(tm) { S.dieRaf = 0; if (S.dead || !die.isConnected) return; if (!document.hidden) paintDie(tm); if (!U.reduced) S.dieRaf = requestAnimationFrame(dieLoop); }
-    /* the next thing to do, in one line on the colour block: the first step not yet checked; once the stage is done, the stage after it */
-    var nx = el('p', 'pl-snext');
+    /* Both the header and the checklist work on the same task object. */
+    var nx = el('div', 'pl-snext'), currentResources = [];
+    nx.tabIndex = -1;
+    function jumpTo(box, focus) {
+      if (focus) focus.focus({ preventScroll: true });
+      box.scrollIntoView({ behavior: U.reduced ? 'auto' : 'smooth', block: 'start' });
+    }
     function showNext() {
-      nx.textContent = ''; nx.hidden = false;
+      nx.textContent = '';
+      var heading = el('div', 'pl-nline'), open = s.status !== 'done' && s.tasks.find(function (x) { return !x.done; });
+      heading.setAttribute('aria-live', 'polite');
       var k = el('span', 'k', t('pl.nx.label')), v = el('span', 'v');
+      heading.append(k, v); nx.appendChild(heading);
+      currentResources = guide.resources(s, open);
+      if (resBody) highlightResources();
       if (s.status === 'done') {
-        var after = idx + 1 < N ? plan.steps[idx + 1] : null;
+        var after = plan.steps[PD.nextOpen(plan, idx)];
         if (after) { k.textContent = t('pl.nx.stage'); var a = el('a', '', after.title || t('pl.untitled')); a.href = '#/p/' + plan.id + '/s/' + after.id; v.appendChild(a); }
-        else { nx.append(el('span', 'v', t('pl.nx.last'))); return; }
-      } else {
-        var open = s.tasks.filter(function (x) { return !x.done; })[0];
-        v.textContent = open ? open.t : (s.tasks.length ? t('pl.nx.allDone') : t('pl.nx.addFirst'));
+        else { k.remove(); v.textContent = t('pl.nx.last'); }
+        return;
       }
-      nx.append(k, v);
+      if (!open) {
+        v.textContent = t(s.tasks.length ? 'pl.nx.allDone' : 'pl.nx.addFirst');
+        if (s.tasks.length) nx.appendChild(btn(t('pl.s.markDone'), 'sm finish', finishStage, 'check'));
+        return;
+      }
+      v.textContent = open.t;
+      currentResources.slice(0, 2).forEach(function (r) { nx.appendChild(resourceRow(r, 'pl-preview')); });
+      var actions = el('div', 'pl-next-actions');
+      actions.appendChild(btn(t('pl.s.viewRes'), 'sm', function () {
+        var row = resBody.querySelector('.pl-res.for-step');
+        jumpTo(row || resSec.box, (row || resBody).querySelector('a,button'));
+      }, 'book'));
+      actions.appendChild(btn(t('pl.s.startPractice'), 'sm', function () { startPractice(open); }, 'edit'));
+      actions.appendChild(btn(t('pl.s.finishStep'), 'sm finish', function () {
+        toggleTask(open, true);
+        nx.focus({ preventScroll: true });
+      }, 'check'));
+      nx.appendChild(actions);
     }
     function drawHero() { showNum(); showNext(); if (U.reduced) paintDie(0); }
     function showDates() { var d = PD.dates(plan)[idx]; dateTxt.nodeValue = U.fmtRange(d.from, d.to) + ' · ' + U.fmtDur(s.days); drawHero(); }
     showDates();
     [['todo', 'pl.st.todo'], ['doing', 'pl.st.doing'], ['done', 'pl.st.done']].forEach(function (x) {
       var b = el('button', '', t(x[1])); b.type = 'button'; b.dataset.st = x[0]; b.setAttribute('aria-pressed', s.status === x[0] ? 'true' : 'false');
-      b.addEventListener('click', function () {
-        var was = s.status; PD.setStatus(plan, s.id, x[0]); showStatus();
-        if (x[0] === 'done' && was !== 'done' && idx + 1 < N) U.toast(t('pl.s.doneMsg'), { label: t('pl.s.next') + ' ›', fn: function () { location.hash = '#/p/' + plan.id + '/s/' + plan.steps[idx + 1].id; } });
-      }); stat.appendChild(b);
+      b.addEventListener('click', function () { changeStatus(x[0]); }); stat.appendChild(b);
     });
+    function changeStatus(status) {
+      var was = s.status;
+      PD.setStatus(plan, s.id, status); showStatus();
+      if (status === 'doing') U.remember(plan, s, true);
+      if (status !== 'done' || was === 'done') return;
+      var after = plan.steps[PD.nextOpen(plan, idx)];
+      if (after) U.toast(t('pl.s.doneMsg'), { label: t('pl.s.next') + ' ›', fn: function () { location.hash = '#/p/' + plan.id + '/s/' + after.id; } });
+    }
     function showStatus() { [].forEach.call(stat.children, function (b) { b.setAttribute('aria-pressed', b.dataset.st === s.status ? 'true' : 'false'); }); ribbon.children[idx].className = (s.status === 'done' ? 'done ' : '') + 'cur'; drawHero(); }
     meta.append(dateEl, lenWrap, stat); hbody.append(meta, nx); head.append(die, hbody, num);
     var noAi = null;
@@ -162,21 +204,73 @@
     function applyDraft(r) {
       var seen = {};
       if (r.goal && !s.goal.trim()) { s.goal = r.goal; goalTa.value = r.goal; fitGoal(); }
-      seen = {}; s.tasks.forEach(function (x) { seen[x.t.toLowerCase()] = 1; });
-      (r.tasks || []).forEach(function (x) { if (!seen[x.toLowerCase()]) { seen[x.toLowerCase()] = 1; s.tasks.push({ id: PD.uid('t'), t: x, done: false }); } });
-      seen = {}; s.res.forEach(function (x) { seen[x.title.toLowerCase()] = 1; });
-      (r.res || []).forEach(function (x) { if (!seen[x.title.toLowerCase()]) { seen[x.title.toLowerCase()] = 1; s.res.push({ id: PD.uid('r'), kind: x.kind, title: x.title, note: x.note, url: '', q: x.q }); } });
+      var tasks = new Map(s.tasks.map(function (x) { return [x.t.toLowerCase(), x]; }));
+      (r.tasks || []).forEach(function (x) {
+        if (tasks.has(x.toLowerCase())) return;
+        var task = { id: PD.uid('t'), t: x, done: false };
+        s.tasks.push(task); tasks.set(x.toLowerCase(), task);
+      });
+      var resources = new Map(s.res.map(function (x) { return [x.title.toLowerCase(), x]; }));
+      (r.res || []).forEach(function (x) {
+        if (resources.has(x.title.toLowerCase())) return;
+        var resource = { id: PD.uid('r'), kind: x.kind, title: x.title, note: x.note, url: '', q: x.q };
+        s.res.push(resource); resources.set(x.title.toLowerCase(), resource);
+      });
+      // Resolve draft positions after deduplication. Never overwrite a learner's choices.
+      var links = new Map();
+      (r.links || []).forEach(function (pair) {
+        var task = typeof pair[0] === 'string' ? tasks.get(pair[0].toLowerCase()) : pair[0];
+        var res = pair[1].id ? pair[1] : resources.get(pair[1].title.toLowerCase());
+        if (s.tasks.indexOf(task) < 0 || s.res.indexOf(res) < 0 || task.resIds) return;
+        var ids = links.get(task) || [];
+        if (ids.length < 2 && ids.indexOf(res.id) < 0) ids.push(res.id);
+        links.set(task, ids);
+      });
+      links.forEach(function (ids, task) { task.resIds = ids; });
       seen = {}; s.practice.forEach(function (x) { seen[x.q.slice(0, 60).toLowerCase()] = 1; });
       (r.practice || []).forEach(function (x) { if (!seen[x.q.slice(0, 60).toLowerCase()]) { seen[x.q.slice(0, 60).toLowerCase()] = 1; s.practice.push({ id: PD.uid('q'), q: x.q, hint: x.hint, a: '', fb: '', model: '', v: '' }); } });
-      PD.save(); renderTasks(); renderRes(); renderPrac(); drawGoalRow();
+      PD.save(); U.remember(plan, s, true); renderTasks(); renderRes(); renderPrac(); drawGoalRow();
     }
 
     /* ================= the steps ================= */
     var tasksSec = sec('secTasks', t('pl.s.tasks'), 'steps', t('pl.s.j.tasks')), tasksBody = tasksSec.body, tasksMsg = el('span', 'ai-msg');
-    function maybeFinish() {
-      if (s.tasks.length && s.tasks.every(function (x) { return x.done; }) && s.status !== 'done') {
-        U.toast(t('pl.s.allDone'), { label: t('pl.s.markDone'), fn: function () { PD.setStatus(plan, s.id, 'done'); showStatus(); } });
+    function finishStage() { changeStatus('done'); }
+    function toggleTask(x, checked) {
+      x.done = checked;
+      if (!PD.save()) { x.done = !checked; renderTasks(); U.toast(t('pl.s.saveFailed')); return; }
+      renderTasks();
+      if (checked && s.tasks.every(function (item) { return item.done; }) && s.status !== 'done') {
+        U.toast(t('pl.s.allDone'), { label: t('pl.s.markDone'), fn: finishStage });
+      } else if (checked) {
+        U.toast(t('pl.s.stepDone'), { label: t('pl.undo'), fn: function () {
+          if (s.tasks.indexOf(x) >= 0) { x.done = false; PD.save(); renderTasks(); }
+        } });
       }
+    }
+    function chooseResources(task) {
+      var form = el('form'), choices = el('div', 'pl-choices'), selected = guide.resources(s, task);
+      form.append(el('h2', '', t('pl.s.linkRes')), el('p', 'pl-dsub', task.t), choices, el('p', 'pl-small', t('pl.s.linkHintTask')));
+      var checks = s.res.map(function (r) {
+        var row = el('div', 'pl-choice'), cb = el('input'), action = resourceRow(r, 'pl-choice-link');
+        cb.type = 'checkbox'; cb.checked = selected.indexOf(r) >= 0;
+        cb.setAttribute('aria-label', action.title);
+        row.append(cb, action); choices.appendChild(row);
+        return cb;
+      });
+      function save(ids) {
+        var before = task.resIds;
+        if (ids) task.resIds = ids; else delete task.resIds;
+        if (!PD.save()) { task.resIds = before; err.textContent = t('pl.s.saveFailed'); return; }
+        U.remember(plan, s, true); U.closeDialog(); showNext();
+      }
+      var foot = el('div', 'pl-dfoot'), ok = el('button', 'pl-btn main', t('pl.save')), err = el('p', 'pl-err');
+      if (task.resIds) foot.appendChild(btn(t('pl.s.linkAuto'), 'ghost', function () { save(null); }));
+      ok.type = 'submit'; foot.append(btn(t('pl.cancel'), 'ghost', U.closeDialog), ok); form.append(err, foot);
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        save(s.res.filter(function (r, i) { return checks[i] && checks[i].checked; }).map(function (r) { return r.id; }));
+      });
+      U.openDialog(form);
     }
     function moveTask(k, d) { var j = k + d; if (j < 0 || j >= s.tasks.length) return; var x = s.tasks[k]; s.tasks[k] = s.tasks[j]; s.tasks[j] = x; PD.save(); renderTasks(); }
     function renderTasks() {
@@ -187,7 +281,7 @@
       s.tasks.forEach(function (x, k) {
         var li = el('li', 'pl-item' + (x.done ? ' done' : ''));
         var cb = el('input'); cb.type = 'checkbox'; cb.checked = x.done; cb.setAttribute('aria-label', x.t);
-        cb.addEventListener('change', function () { x.done = cb.checked; PD.save(); renderTasks(); if (x.done) maybeFinish(); });
+        cb.addEventListener('change', function () { toggleTask(x, cb.checked); });
         var tx = el('button', 'tx', x.t); tx.type = 'button'; tx.title = t('pl.s.editHint');
         tx.addEventListener('click', function () {
           var inp = el('input', 'pl-in'); inp.type = 'text'; inp.maxLength = 240; inp.value = x.t; inp.setAttribute('aria-label', t('pl.s.editHint')); li.replaceChild(inp, tx); inp.focus(); inp.select();
@@ -199,7 +293,11 @@
         acts.append(btn('', 'ghost sm icon', function () { moveTask(k, -1); }, 'up', t('pl.row.up')), btn('', 'ghost sm icon', function () { moveTask(k, 1); }, 'down', t('pl.row.down')),
           btn('', 'ghost sm icon', function () { s.tasks.splice(k, 1); PD.save(); renderTasks(); drawGoalRow(); }, 'x', t('pl.s.remove')));
         var more = btn('', 'ghost sm icon more', function () { var o = li.classList.toggle('open'); more.setAttribute('aria-expanded', o ? 'true' : 'false'); }, 'more', t('pl.more')); more.setAttribute('aria-expanded', 'false');   // on a touch screen the three small buttons hide behind this one
-        li.append(cb, tx, more, acts); ul.appendChild(li);
+        var tools = el('div', 'pl-task-tools');
+        var link = btn('', 'ghost sm icon pl-task-link', function () { chooseResources(x); }, 'book', t('pl.s.linkRes') + ' · ' + x.t);
+        link.hidden = !s.res.length;
+        tools.append(link, more, acts);
+        li.append(cb, tx, tools); ul.appendChild(li);
       });
       tasksBody.appendChild(ul);
       var form = el('form', 'pl-addrow'), inp = el('input', 'pl-in'); inp.type = 'text'; inp.maxLength = 240; inp.placeholder = t('pl.s.taskPh'); inp.setAttribute('aria-label', t('pl.s.taskPh'));
@@ -246,7 +344,7 @@
     function methodsToTasks(m) {                                                                     // a method's steps become steps of this stage (the ones already there are left alone)
       var have = {}, n = 0; s.tasks.forEach(function (x) { have[x.t.toLowerCase()] = 1; });
       m.steps.forEach(function (z) { var k = z.toLowerCase(); if (!have[k]) { have[k] = 1; s.tasks.push({ id: PD.uid('t'), t: z.slice(0, 240), done: false }); n++; } });
-      if (n) { PD.save(); renderTasks(); drawGoalRow(); }
+      if (n) { PD.save(); U.remember(plan, s, true); renderTasks(); drawGoalRow(); }
       U.toast(n ? t('pl.me.used', { n: n }) : t('pl.me.usedNone'));
     }
     function renderMeth() {
@@ -274,6 +372,30 @@
 
     /* ================= what to read, watch and use ================= */
     var resSec = sec('secRes', t('pl.s.res'), 'book', t('pl.s.j.res')), resBody = resSec.body, resMsg = el('span', 'ai-msg'), resEdit = null;
+    function highlightResources() {
+      var ids = new Set(currentResources.map(function (r) { return r.id; }));
+      resBody.querySelectorAll('.pl-res').forEach(function (row) {
+        row.classList.toggle('for-step', ids.has(row.dataset.id));
+      });
+    }
+    function saveLink(r) {
+      var f = el('form'), input = el('input', 'pl-in'), err = el('p', 'pl-err'), foot = el('div', 'pl-dfoot');
+      input.type = 'url'; input.required = true; input.placeholder = t('pl.s.resUrlPh');
+      input.autocomplete = 'off'; input.autofocus = true;
+      var ok = el('button', 'pl-btn main', t('pl.save')); ok.type = 'submit';
+      foot.append(btn(t('pl.cancel'), 'ghost', U.closeDialog), ok);
+      f.append(el('h2', '', t('pl.s.saveLink')), el('p', 'pl-dsub', r.title),
+        field(t('pl.s.linkHint'), input, 'plLink'), err, foot);
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var u = PD.url(input.value);
+        if (!u) { err.textContent = t('pl.s.resBadUrl'); input.focus(); return; }
+        r.url = u;
+        if (!PD.save()) { r.url = ''; err.textContent = t('pl.s.saveFailed'); return; }
+        U.closeDialog(); renderRes(); U.toast(t('pl.s.linkSaved'));
+      });
+      U.openDialog(f);
+    }
     function resForm(r, done) {
       var f = el('form', 'pl-inline'), kind = el('select', 'pl-sel'), ti2 = el('input', 'pl-in'), nt = el('input', 'pl-in'), url = el('input', 'pl-in');
       PD.KINDS.forEach(function (k) { var o = el('option', '', t(KIND_NAME[k])); o.value = k; kind.appendChild(o); });
@@ -287,8 +409,10 @@
         if (!title && !u) { err.textContent = t('pl.s.resNeed'); return; }
         if (url.value.trim() && !u) { err.textContent = t('pl.s.resBadUrl'); return; }
         var o = r || { id: PD.uid('r'), q: '' };
-        o.kind = kind.value; o.title = (title || u).slice(0, 160); o.note = nt.value.trim().slice(0, 300); o.url = u; if (!r) { o.q = o.title; s.res.push(o); } else if (!o.q) o.q = o.title;
-        PD.save(); resEdit = null; renderRes();
+        if (o.title !== (title || u) || !o.q) o.q = title.slice(0, 120);
+        o.kind = kind.value; o.title = (title || u).slice(0, 160); o.note = nt.value.trim().slice(0, 300); o.url = u;
+        if (!r) s.res.push(o);
+        PD.save(); resEdit = null; renderRes(); drawGoalRow();
       });
       setTimeout(function () { ti2.focus(); }, 20);
       return f;
@@ -298,15 +422,25 @@
       if (!s.res.length && resEdit !== 'new') resBody.appendChild(el('p', 'hint', t('pl.s.resHint')));
       s.res.forEach(function (r, k) {
         if (resEdit === r.id) { resBody.appendChild(resForm(r)); return; }
-        var row = el('div', 'pl-res'); PlanColor.setHue(row, hueOf(idx));
+        var row = el('div', 'pl-res'); row.dataset.id = r.id; PlanColor.setHue(row, hueOf(idx));
         var icon = el('span', 'ic'); icon.appendChild(ic(r.kind, 18));
-        var c = el('div'); c.append(el('span', 'kd', t(KIND_NAME[r.kind])), el('b', '', r.title)); if (r.note) c.appendChild(el('span', 'nt', r.note));
+        var c = el('div'), kind = el('span', 'kd', t(KIND_NAME[r.kind]));
+        kind.appendChild(el('span', 'pl-for-step', t('pl.s.forStep')));
+        c.append(kind, el('b', '', r.title || r.url)); if (r.note) c.appendChild(el('span', 'nt', r.note));
         var go = el('div', 'go');
-        if (r.url) { var a = el('a', 'pl-btn main sm'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.append(document.createTextNode(t('pl.s.open')), ic('ext', 13)); go.appendChild(a); }
-        var find = btn(t('pl.s.find'), 'sm', null, null); find.setAttribute('aria-haspopup', 'menu'); find.setAttribute('aria-expanded', 'false');
-        find.addEventListener('click', function () { U.menu(find, searchLinks(r).map(function (l) { return { label: l.label, icon: 'ext', href: l.href }; })); }); go.appendChild(find);
+        if (r.url) go.appendChild(directLink(r));
+        go.appendChild(findButton(r));
+        if (!r.url) go.appendChild(btn(t('pl.s.saveLink'), 'sm', function () { saveLink(r); }));
         go.appendChild(btn('', 'ghost sm icon', function () { resEdit = r.id; renderRes(); }, 'edit', t('pl.row.edit')));
-        go.appendChild(btn('', 'ghost sm icon', function () { s.res.splice(k, 1); PD.save(); renderRes(); drawGoalRow(); }, 'x', t('pl.s.remove')));
+        go.appendChild(btn('', 'ghost sm icon', function () {
+          s.res.splice(k, 1);
+          s.tasks.forEach(function (x) {
+            if (!x.resIds || x.resIds.indexOf(r.id) < 0) return;
+            x.resIds = x.resIds.filter(function (id) { return id !== r.id; });
+            if (!x.resIds.length) delete x.resIds;
+          });
+          PD.save(); renderRes(); drawGoalRow();
+        }, 'x', t('pl.s.remove')));
         row.append(icon, c, go); resBody.appendChild(row);
       });
       if (resEdit === 'new') resBody.appendChild(resForm(null));
@@ -315,11 +449,23 @@
       row2.appendChild(aiBtn(t('pl.s.resAI'), 'sm', function () { runAI(resMsg, t('pl.s.drafting'), function (sig) { return PlanAI.draft(plan, idx, { res: true }, sig); }, function (r) { var before = s.res.length; applyDraft(r); U.toast(t('pl.s.added', { n: s.res.length - before })); }); }));
       row2.appendChild(resMsg); resBody.appendChild(row2);
       if (s.res.length) resBody.appendChild(el('p', 'pl-small', t('pl.s.resWarn')));
+      tasksBody.querySelectorAll('.pl-task-link').forEach(function (b) { b.hidden = !s.res.length; });
+      showNext();
     }
 
     /* ================= practice ================= */
     var pracSec = sec('secPrac', t('pl.s.prac'), 'edit', t('pl.s.j.prac')), pracBody = pracSec.body, pracMsg = el('span', 'ai-msg'), pracEdit = null, adding = false;
     var VERD = { right: 'pl.v.right', partly: 'pl.v.partly', wrong: 'pl.v.wrong' };
+    function startPractice(task) {
+      var q = guide.exercise(s, task);
+      if (!q) {
+        // Turn the step itself into an exercise. Reopening it reuses the same answer.
+        q = { id: PD.uid('q'), q: task.t, hint: '', a: '', fb: '', model: '', v: '' };
+        s.practice.push(q); PD.save(); renderPrac(); drawGoalRow();
+      }
+      var box = pracBody.querySelectorAll('.pl-q')[s.practice.indexOf(q)];
+      jumpTo(box, box.querySelector('textarea'));
+    }
     function renderPrac() {
       pracBody.textContent = ''; var good = s.practice.filter(function (x) { return x.v === 'right'; }).length; pracSec.count(s.practice.length ? good + '/' + s.practice.length : '');
       if (!s.practice.length && !adding) pracBody.appendChild(el('p', 'hint', t('pl.s.pracHint')));
@@ -476,6 +622,10 @@
     order.forEach(function (x, i) { x.box.style.order = i + 1; PlanColor.setHue(x.box, hh); });
     cols.append(a, b);
     var jump = el('nav', 'pl-jump'); jump.setAttribute('aria-label', t('pl.s.jump'));
+    var backToStep = el('button', 'pl-jc pl-back-step');
+    backToStep.type = 'button'; backToStep.append(ic('up', 15), document.createTextNode(t('pl.nx.label')));
+    backToStep.addEventListener('click', function () { jumpTo(nx, nx); });
+    jump.appendChild(backToStep);
     order.forEach(function (x) {
       var c = el('button', 'pl-jc'), cn = el('span', 'c'); c.type = 'button'; c.append(document.createTextNode(x.short), cn);
       x.chipCount = function (v) { cn.textContent = v; }; x.chip = c;
@@ -483,6 +633,14 @@
       jump.appendChild(c);
     });
     main.append(nav, ribbon, head); if (noAi) main.appendChild(noAi); main.append(jump, cols, danger);
+    U.remember(plan, s);
+    function recordWork() { U.remember(plan, s, true); }
+    nx.addEventListener('click', function (e) { if (e.target.closest('button,a')) recordWork(); }, true);
+    cols.addEventListener('click', function (e) {
+      if (e.target.closest('.pl-res a, .pl-res button, .pl-item input[type="checkbox"], .pl-q button')) recordWork();
+    }, true);
+    cols.addEventListener('change', recordWork);
+    cols.addEventListener('submit', recordWork, true);
     drawGoalRow(); renderTasks(); renderMeth(); renderRes(); renderPrac(); renderResults(); renderLog(); drawChat();
     // coming from a link such as #/p/<id>/s/<id>, the page starts at the top
     requestAnimationFrame(function () { if (U.reduced) paintDie(0); else if (!S.dead && !S.dieRaf) S.dieRaf = requestAnimationFrame(dieLoop); });
@@ -493,5 +651,5 @@
     };
   }
 
-  global.PlanStage = { render: render, searchLinks: searchLinks };
+  global.PlanStage = { render: render, searchLinks: guide.searchLinks };
 })(window);
