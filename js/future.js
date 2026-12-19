@@ -888,7 +888,7 @@
     if (!m) return;
     if (m[1] === 'new') st.sel = 'new'; else if (m[1] && st.goals.some(function (g) { return g.id === m[1]; })) st.sel = m[1];
     open();
-    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    try { history.replaceState(null, '', '#study'); } catch (e) {}
   }
   window.addEventListener('hashchange', fromHash);
   fromHash();

@@ -21,12 +21,13 @@ body.un { background: var(--bg); color: var(--ink); font: 15px/1.45 var(--f-body
 /* top bar */
 .un-top { position: fixed; z-index: 5; top: 0; left: 0; right: 0; height: var(--top); display: flex; align-items: center; gap: 14px; padding: env(safe-area-inset-top) 16px 0;
   background: linear-gradient(180deg, rgba(6, 8, 24, .82), rgba(6, 8, 24, 0)); transition: opacity .6s; }
-.un-back { color: var(--mute); text-decoration: none; font-size: 14px; padding: 8px 4px; white-space: nowrap; }
-.un-back:hover { color: var(--ink); }
+.un-nav { display: flex; gap: 16px; margin-left: auto; }
+.un-nav a { color: var(--mute); text-decoration: none; font-size: 14px; padding-block: 9px; white-space: nowrap; }
+.un-nav a:hover { color: var(--ink); }
 .un-ttl { min-width: 0; }
 .un-ttl h1 { margin: 0; font: 700 19px/1.1 var(--f-head); letter-spacing: .01em; }
 .un-ttl p { margin: 3px 0 0; font-size: 12.5px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.un-tools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.un-tools { display: flex; gap: 8px; align-items: center; }
 .un-btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line);
   background: rgba(255, 255, 255, .07); color: var(--ink); font: 600 13.5px/1 var(--f-body); text-decoration: none; cursor: pointer; white-space: nowrap; transition: background .15s, transform .15s, border-color .15s; }
 .un-btn:hover { background: rgba(255, 255, 255, .14); border-color: rgba(190, 200, 255, .5); }
@@ -133,7 +134,7 @@ body.un-intro .un-top, body.un-intro .un-panel, body.un-intro .un-time, body.un-
   .un-top { gap: 8px; padding-inline: 10px; }
   .un-ttl p { display: none; }
   .un-ttl h1 { font-size: 16.5px; white-space: nowrap; }
-  .un-back { font-size: 0; padding: 8px 6px; } .un-back::before { content: "←"; font-size: 20px; }
+  .un-nav { gap: 12px; }
   .un-btn { padding: 0 11px; min-height: 34px; }
   .un-btn.icon { width: 34px; padding: 0; }
   .un-btn.main span { display: none; }
@@ -146,6 +147,17 @@ body.un-intro .un-top, body.un-intro .un-panel, body.un-intro .un-time, body.un-
   .un-close { display: inline-flex; }
   body.un-intro .un-grab { display: none; }
   .un-dlg { padding: 16px; }
+}
+@media (max-width: 560px) {
+  :root { --top: calc(88px + env(safe-area-inset-top)); }
+  .un-top { flex-wrap: wrap; gap: 0 8px; }
+  .un-tools { flex-basis: 100%; justify-content: center; }
+  .un-btn.main span { display: inline; }
+}
+@media (max-width: 370px) {
+  .un-ttl h1 { font-size: 15px; }
+  .un-nav { gap: 8px; }
+  .un-nav a { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .un-skip { animation: none; } .un-panel, .un-top, .un-time { transition: none; } }
 

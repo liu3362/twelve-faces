@@ -2,11 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+  // Keep study-room bookmarks, legacy timelines and die previews on this page.
+  if (!/^#(?:study|future(?:\/[\w-]+)?)$/.test(location.hash) && !/[?&]dice=(?:new|[a-z])(?:&|$)/i.test(location.search)) {
+    document.documentElement.hidden = true;
+    location.replace('plan.html' + location.search + location.hash);
+  }
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <script src="js/theme.js"></script>
 <title data-i18n="app.name">Twelve Faces</title>
-<meta name="description" data-i18n-content="app.desc" content="">
+<meta name="description" data-i18n-content="app.desc" content="Turn a learning goal into a path with a first task, a chapter to read and a lesson to watch.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <!-- Web fonts are optional: if they can’t load (e.g. Google is blocked), system fonts are used and the page doesn’t stall -->
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap">
@@ -20,8 +27,14 @@
     <div class="brand" data-i18n="app.name"></div>
     <div class="bar-r">
       <button class="pill" id="pill" type="button" hidden></button>
-      <button class="gear" id="fuBtn" type="button" aria-expanded="false" aria-controls="future" data-i18n="fu.btn"></button>
-      <button class="gear" id="setBtn" type="button" data-i18n="hdr.settings"></button>
+      <a class="gear fu-plan" href="plan.html" data-i18n="fu.toPlan" data-i18n-title="pl.slogan"></a>
+      <button class="gear" id="fuBtn" type="button" aria-expanded="false" aria-controls="future" data-i18n="fu.timeline" data-i18n-title="fu.aria"></button>
+      <button class="gear" id="setBtn" type="button" data-i18n-aria-label="hdr.settings" data-i18n-title="hdr.settings">
+        <span data-i18n="hdr.settings"></span>
+        <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <path d="M2 5h4m4 0h8M2 15h8m4 0h4"/><circle cx="8" cy="5" r="2"/><circle cx="12" cy="15" r="2"/>
+        </svg>
+      </button>
       <details class="all" id="all">
         <summary></summary>
         <div class="all-list" id="allList"></div>

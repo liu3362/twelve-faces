@@ -1,5 +1,6 @@
 /* plan-ai.js — what the AI does for a long-range plan. Every call returns a Promise and takes an AbortSignal.
  *   PlanAI.outline({title, end, days, hours, level, note}, signal) -> { ok, reason, summary, stages: [{phase, title, goal, days}], partial }
+ *     Pass days: 0 to have the model estimate the duration and number of stages.
  *   PlanAI.draft(plan, i, want, signal)   -> { goal, tasks: [text], res: [{kind, title, note, q}], links, practice: [{q, hint}] }
  *   PlanAI.check(plan, i, item, signal)   -> { v: 'right'|'partly'|'wrong', fb, model }
  *   PlanAI.split(plan, i, k, signal)      -> [{title, goal, days}]
@@ -36,9 +37,13 @@
 
   /* ---------- the whole outline ---------- */
   function outline(o, signal) {
-    var r = stageRange(o.days), th = thinkOn();
+    var fixed = o.days > 0, th = thinkOn();
+    var r = stageRange(fixed ? o.days : Infinity);
     var prompt = t('pl.p.outline', {
-      today: PD.today(), goal: o.title, end: o.end, days: o.days, level: o.level || t('none'), hours: o.hours, min: r[0], max: r[1],
+      today: PD.today(), goal: o.title, level: o.level || t('none'), hours: o.hours,
+      deadline: fixed ? t('pl.p.outline.deadline', { end: o.end, days: o.days }) : '',
+      stages: fixed ? t('pl.p.outline.stages', { min: r[0], max: r[1] }) : t('pl.p.outline.estimate', { max: r[1] }),
+      total: fixed ? t('pl.p.outline.total', { days: o.days }) : '',
       note: o.note ? t('pl.p.note', { note: o.note }) : '', lang: lang()
     });
     return run(prompt, { max: th ? 14000 : 8000, signal: signal, idle: 90000, think: th }).then(function (raw) {
@@ -69,6 +74,7 @@
       var key = k === 'materials' ? 'res' : k;
       if (want[key] || want[k]) parts.push(t('pl.p.part.' + k, { hours: plan.hours, days: s.days }));
     });
+    if (want.tasks && !s.tasks.length) parts.push(t('pl.p.firstAction'));
     // The model sees titles and one-based positions, never a user's saved URLs.
     // Keep the exact lists it saw even if the learner edits the stage during the request.
     var tasks = s.tasks.slice(0, 30), res = s.res.slice(0, 20);

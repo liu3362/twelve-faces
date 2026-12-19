@@ -13,6 +13,7 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   var ICON = {
+    play: 'M4 2.5L13 8 4 13.5z', orbit: 'M10 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0M2 12C-2 6 12-1 14 4S4 17 2 12zM4 5l-1-2m9 8 1 2',
     plus: 'M8 3v10M3 8h10', up: 'M4 10l4-4 4 4', down: 'M4 6l4 4 4-4', chev: 'M6 3l5 5-5 5', back: 'M10 3L5 8l5 5', x: 'M4 4l8 8M12 4l-8 8',
     edit: 'M3 13l1-3.5 7-7 2.5 2.5-7 7zM9.5 4l2.5 2.5', trash: 'M3.5 5h9M6 5V3.500h4V5M5 5l.5 8h5l.5-8', dup: 'M5.500 5.500h7v7h-7zM3.500 10.500v-7h7', check: 'M3 8.500l3.200 3.200L13 4.800',
     more: 'M3.500 8h.01M8 8h.01M12.500 8h.01', ai: 'M8 2l1.400 3.600L13 7l-3.600 1.400L8 12l-1.400-3.600L3 7l3.600-1.400zM12.500 11.500v3M11 13h3', split: 'M8 2v5M8 7L4 13M8 7l4 6',
@@ -137,11 +138,14 @@
     dlg.textContent = ''; dlg.appendChild(node); dlg._onClose = opt && opt.onClose || null; dlg.classList.toggle('wide', !!(opt && opt.wide));
     if (!dlg.open) dlg.showModal();
   }
-  function closeDialog() { if (dlg.open) dlg.close(); }
-  dlg.addEventListener('close', function () {
+  function closeDialog() { if (dlg.open) { dlg.close(); onDialogClosed(); } }
+  function onDialogClosed() {
+    // A queued native close event can arrive after the dialog was reused for a retry.
+    if (dlg.open) return;
     if (openMenu && dlg.contains(openMenu.node)) closeMenu();
     var f = dlg._onClose; dlg._onClose = null; dlg.textContent = ''; if (f) f();
-  });
+  }
+  dlg.addEventListener('close', onDialogClosed);
   dlg.addEventListener('click', function (e) { if (e.target === dlg && !dlg._locked) closeDialog(); });
   /* a one-line question */
   function askText(title, label, value, done, extra) {
@@ -220,6 +224,19 @@
   }
 
   /* ---------- the background: follow the system, light or dark (a quick menu in the top bar; the same choice lives in the study room's settings) ---------- */
+  document.getElementById('plBack').prepend(ic('book', 16));
+  document.getElementById('plUniverse').prepend(ic('orbit', 17));
+  var langBtn = document.getElementById('plLang');
+  langBtn.appendChild(ic('web', 17));
+  langBtn.addEventListener('click', function () {
+    if (openMenu && openMenu.anchor === langBtn) { closeMenu(); return; }
+    var pref = I18N.preference();
+    menu(langBtn, [{ id: 'system', name: t('lang.system') }].concat(I18N.langs()).map(function (l) {
+      return { label: l.name, on: l.id === pref, fn: function () {
+        if (l.id !== pref) { I18N.setLang(l.id); location.reload(); }
+      } };
+    }));
+  });
   var themeBtn = document.getElementById('plTheme');
   function paintThemeBtn() { if (!themeBtn) return; themeBtn.textContent = ''; themeBtn.appendChild(ic(global.Theme && Theme.isDark() ? 'moon' : 'sun', 17)); }
   if (themeBtn && global.Theme) {
@@ -246,7 +263,7 @@
   function uiSet(o) { try { localStorage.setItem('tf-plans-ui', JSON.stringify(o)); } catch (e) {} }
   // Store only a pointer. Task names, completion and links always come from the live plan.
   function remember(plan, stage, worked) {
-    if (stage.status === 'done' || (!worked && !stage.tasks.length && stage.status !== 'doing')) return;
+    if (plan.ex || stage.status === 'done' || (!worked && !stage.tasks.length && stage.status !== 'doing')) return;
     var ui = uiGet(), prev = ui['#resume'];
     if (prev && prev.plan === plan.id && prev.stage === stage.id && (!worked || prev.worked)) return;
     // Reading ahead should not displace work in progress.
@@ -260,7 +277,7 @@
   function resumeLink() {
     var last = uiGet()['#resume'], plan = last && PD.get(last.plan);
     var idx;
-    if (plan) {
+    if (plan && !plan.ex) {
       idx = PD.indexOf(plan, last.stage);
       if (idx < 0 || plan.steps[idx].status === 'done') idx = PD.nextOpen(plan, idx);
     } else {
@@ -268,6 +285,10 @@
       var active = [];
       PD.list().forEach(function (p) {
         p.steps.forEach(function (s, i) { if (s.status === 'doing' && !p.ex) active.push({ plan: p, idx: i }); });
+      });
+      if (!active.length) PD.list().forEach(function (p) {
+        var i = PD.hereIndex(p);
+        if (!p.ex && p.steps[i] && p.steps[i].tasks.length) active.push({ plan: p, idx: i });
       });
       if (active.length !== 1) return null;
       plan = active[0].plan; idx = active[0].idx;
@@ -341,64 +362,128 @@
     var c = PD.counts(plan), h = PD.hereIndex(plan);
     return h >= plan.steps.length && plan.steps.length ? t('pl.card.complete', { n: plan.steps.length }) : t('pl.card.at', { i: Math.min(h + 1, plan.steps.length), n: plan.steps.length });
   }
-  function sampleModel() {                       // a made-up road for the empty page: a few stages done, one in progress, the rest ahead
-    var n = 18, stages = [], i;
-    for (i = 0; i < n; i++) stages.push({ title: String(i + 1), status: i < 3 ? 'done' : (i === 3 ? 'doing' : 'todo'), fill: 0, hue: journeyHue(185, i, n), from: '', to: '' });
-    return { stages: stages, phases: [], marks: [], here: 3, hue: 185, seed: 'sample', goal: { lit: 0.25, text: '', sub: '' } };
+  // The same first action is visible on the road and in the lesson itself.
+  function stageLink(plan) {
+    var i = PD.hereIndex(plan), stage = plan.steps[i];
+    if (!stage) return null;
+    var a = el('a', 'pl-start-stage'), copy = el('span'), task = stage.tasks.find(function (x) { return !x.done; });
+    a.href = '#/p/' + plan.id + '/s/' + stage.id;
+    copy.append(el('strong', '', t(i === 0 ? 'pl.start.first' : 'pl.start.open', { i: i + 1 }) +
+      (stage.res.length ? ' · ' + t('pl.row.res', { n: stage.res.length }) : '')),
+      el('b', '', task ? task.t : (stage.tasks.length ? t('pl.nx.allDone') : stage.title || t('pl.nx.addFirst'))));
+    a.append(copy, ic('chev', 18));
+    return a;
   }
+
   function renderHome() {
     document.body.classList.add('v-home');
-    PlanColor.apply(218);
     setCrumb([]); main.textContent = '';
-    var plans = PD.list();
-    var hero = el('header', 'pl-hero');
-    hero.append(el('h1', '', t('pl.title')), el('p', '', t('pl.slogan'))); main.appendChild(hero);
+    var plans = PD.list(), fresh = !plans.length;
+    PlanColor.apply(fresh ? 185 : 218);
     var resume = resumeLink();
     if (resume) main.appendChild(resume);
-    var cards = el('div', 'pl-cards'), minis = [];
+
+    var timer, cards = el('div', 'pl-cards'), minis = [], roads = [], gone = false;
+    function openExample(stage) {
+      var p = PD.example();
+      goTo('#/p/' + p.id + (stage && p.steps.length ? '/s/' + p.steps[0].id : ''));
+    }
+    if (fresh) {
+      var hero = el('header', 'pl-hero'), options = el('div', 'pl-intro-actions');
+      var create = btn(t('pl.new'), 'main', function () { openCreate('ai'); }, 'plus');
+      create.setAttribute('aria-haspopup', 'dialog');
+      options.appendChild(create);
+      hero.append(el('h1', '', t('pl.start.question')), el('p', '', t('pl.start.promise')), options);
+      main.appendChild(hero);
+      var sample = PD.examplePlan(), first = sample.steps[0];
+      var preview = el('section', 'pl-tour'), scene = el('button', 'pl-tour-scene'), host = el('div'), lesson = el('div', 'pl-tour-lesson');
+      scene.type = 'button'; scene.setAttribute('aria-label', t('pl.start.road'));
+      scene.addEventListener('click', function () { openExample(false); });
+      var caption = el('span', 'pl-tour-title'), sampleTitle = el('strong', '', sample.title);
+      var status = el('small', '', t('pl.start.demo')); status.setAttribute('role', 'status');
+      caption.append(status, sampleTitle);
+      scene.append(host, caption);
+      var label = el('div', 'pl-tour-label', t('pl.start.today') + ' · ' + t('pl.card.at', { i: 1, n: sample.steps.length }));
+      lesson.append(label, el('h2', '', first.tasks[0].t));
+      first.res.forEach(function (r) {
+        var row = el('div', 'pl-tour-resource'), copy = el('div');
+        copy.append(el('b', '', r.title), el('span', '', r.note)); row.append(ic(r.kind, 19), copy); lesson.appendChild(row);
+      });
+      var actions = el('div', 'pl-tour-actions');
+      actions.append(btn(t('pl.start.road'), '', function () { openExample(false); }), btn(t('pl.start.first'), 'main', function () { openExample(true); }, 'steps'));
+      lesson.appendChild(actions); preview.append(scene, lesson); main.appendChild(preview);
+      var road = PlanRoad.create(host, {}); road.update(roadModel(sample)); roads.push(road);
+
+      // Only animate the caption on the example. Never touch the learner’s draft.
+      var play = btn(t('pl.start.watch'), '', tour, 'play');
+      options.appendChild(play);
+      var playing = false;
+      function stopTour() {
+        if (!playing) return;
+        clearTimeout(timer); playing = false;
+        sampleTitle.textContent = sample.title;
+        status.textContent = t('pl.start.demo'); play.lastChild.textContent = t('pl.start.watch');
+        preview.classList.remove('typing', 'unfold', 'reveal');
+      }
+      function tour() {
+        if (playing) { stopTour(); return; }
+        playing = true; play.lastChild.textContent = t('pl.cancel');
+        status.textContent = t('pl.start.demoing');
+        if (reduced) {
+          timer = setTimeout(stopTour, 3600); return;
+        }
+        preview.classList.add('typing');
+        var i = 0;
+        function type() {
+          sampleTitle.textContent = sample.title.slice(0, ++i);
+          if (i < sample.title.length) { timer = setTimeout(type, 1450 / sample.title.length); return; }
+          timer = setTimeout(function () {
+            preview.classList.replace('typing', 'unfold');
+            road.setFocus(7, true); road.setFocus(0);
+            timer = setTimeout(function () {
+              preview.classList.replace('unfold', 'reveal');
+              timer = setTimeout(stopTour, 2600);
+            }, 1150);
+          }, 500);
+        }
+        type();
+      }
+      create.addEventListener('click', stopTour);
+    }
     plans.forEach(function (p) {
       var a = el('a', 'pl-card'); a.href = '#/p/' + p.id;
       var mini = el('div', 'pl-mini'); a.appendChild(mini);
       var b = el('div', 'pl-cb'); b.appendChild(el('h3', '', p.title || t('pl.untitled')));
-      b.appendChild(el('div', 'pl-cm', countsLine(p)));
+      b.appendChild(el('div', 'pl-cm', (p.ex ? t('pl.start.demo') + ' · ' : '') + countsLine(p)));
       var end = PD.endDate(p), left = GM.nDays(GM.startOfToday(), GM.parse(end)), prog = PD.progress(p), pc = Math.round(prog * 100);
       var fin = p.steps.length && p.steps.every(function (x) { return x.status === 'done'; });
       if (!p.steps.length) b.appendChild(el('div', 'pl-cm', t('pl.card.empty')));
       else b.appendChild(pill({ icon: 'goal', label: t('pl.card.finish'), sub: t('pl.card.pctDone', { n: pc }), days: left, date: fmtD(end, true), hue: p.hue, fill: prog, word: fin ? t('pl.card.done') : null }));
       a.appendChild(b); cards.appendChild(a); minis.push([p, mini]);
     });
-    var nb = el('button', 'pl-card new'); nb.type = 'button';
-    var plus = el('span', 'plus'); plus.appendChild(ic('plus', 24)); nb.append(plus, el('b', '', t('pl.new')), el('span', '', t('pl.new.sub')));
-    nb.addEventListener('click', function () { openCreate(); });
-    var sample = null;
-    if (!plans.length) {                                           // the first visit: a sample road beside the invitation, so you see what you are about to make
-      var ex = el('div', 'pl-card sample'); ex.setAttribute('aria-hidden', 'true'); sample = el('div', 'pl-mini'); ex.appendChild(sample); cards.appendChild(ex);
+    if (!fresh) {
+      var nb = el('button', 'pl-card new'); nb.type = 'button';
+      var plus = el('span', 'plus'); plus.appendChild(ic('plus', 24)); nb.append(plus, el('b', '', t('pl.new')), el('span', '', t('pl.new.sub')));
+      nb.setAttribute('aria-haspopup', 'dialog');
+      nb.addEventListener('click', function () { openCreate('ai'); });
+      cards.appendChild(nb); main.appendChild(cards);
     }
-    cards.appendChild(nb); main.appendChild(cards);
     var bar2 = el('div', 'pl-hbar');
-    bar2.appendChild(btn(t('pl.import'), '', function () { openCreate('paste'); }, 'down2'));
-    bar2.appendChild(btn(t('pl.example'), '', function () { var p = PD.example(); location.hash = '#/p/' + p.id; }, 'flag'));
+    bar2.appendChild(btn(t('pl.how.blank'), 'ghost', function () { openCreate('blank'); }, 'plus'));
+    bar2.appendChild(btn(t('pl.import'), 'ghost', function () { openCreate('paste'); }, 'down2'));
+    if (!fresh && !plans.some(function (p) { return p.ex; })) bar2.appendChild(btn(t('pl.example'), 'ghost', function () { openExample(false); }, 'flag'));
     var goals = []; try { goals = (JSON.parse(localStorage.getItem('tf-goals') || '{}') || {}).goals || []; } catch (e) {}
-    if (goals.length) bar2.appendChild(btn(t('pl.fromGoals'), '', function () { openFromGoals(goals); }, 'chev'));
+    if (goals.length) bar2.appendChild(btn(t('pl.fromGoals'), 'ghost', function () { openFromGoals(goals); }, 'chev'));
     main.appendChild(bar2);
-    if (!plans.length) {
-      var how = el('ol', 'pl-how');
-      [['pl.how1', 'pl.how1d'], ['pl.how2', 'pl.how2d'], ['pl.how3', 'pl.how3d']].forEach(function (k, i) {
-        var d = el('li'), coin = el('span', 'n', String(i + 1)); d.append(coin, el('b', '', t(k[0]).replace(/^\s*\d+\s*[·.、)]\s*/, '')), el('span', 'd', t(k[1]))); how.appendChild(d);
-      });
-      main.appendChild(how);
-    }
-    var roads = [], gone = false;
     requestAnimationFrame(function () {
       if (gone) return;
-      roads = minis.map(function (x) {
+      minis.forEach(function (x) {
         var r = PlanRoad.create(x[1], { mini: true }), model = roadModel(x[0], true);
         r.update(model); r.setFocus(Math.min(model.here, Math.max(0, model.stages.length - 1)), true);
-        return r;
+        roads.push(r);
       });
-      if (sample) { var r0 = PlanRoad.create(sample, { mini: true }); r0.update(sampleModel()); r0.setFocus(3, true); roads.push(r0); }
     });
-    return function () { gone = true; roads.forEach(function (r) { r.destroy(); }); roads = []; };
+    return function () { gone = true; clearTimeout(timer); roads.forEach(function (r) { r.destroy(); }); };
   }
 
   function openFromGoals(goals) {
@@ -415,12 +500,12 @@
   }
 
   /* ================= making a plan ================= */
-  var draft = { title: '', end: '', hours: '8', level: '', note: '', text: '', how: 'ai' };
+  function emptyDraft() { return { title: '', end: '', hours: '8', level: '', note: '', text: '', how: 'ai' }; }
+  var draft = emptyDraft();
   function isoPlus(days) { return GM.iso(GM.addDays(GM.startOfToday(), days)); }
   function openCreate(how) {
     if (how) draft.how = how;
-    var ctl = null;
-    var f = el('form'); f.noValidate = true;
+    var f = el('form', 'pl-create'); f.noValidate = true;
     f.appendChild(el('h2', '', t('pl.new.title')));
     f.appendChild(el('p', 'pl-dsub', t('pl.new.sub2')));
     var seg = el('div', 'pl-seg'); seg.setAttribute('role', 'group');
@@ -428,10 +513,9 @@
       var b = el('button', '', t(x[1])); b.type = 'button'; b.setAttribute('aria-pressed', draft.how === x[0] ? 'true' : 'false');
       b.addEventListener('click', function () { draft.how = x[0]; sync(); }); b.dataset.how = x[0]; seg.appendChild(b);
     });
-    f.appendChild(seg);
     var fTitle = el('div', 'pl-f'), lT = el('label', 'pl-lbl', t('pl.f.title')), iT = el('input', 'pl-in'); iT.type = 'text'; iT.maxLength = 100; iT.id = 'plfTitle'; lT.htmlFor = 'plfTitle'; iT.placeholder = t('pl.f.titlePh'); iT.value = draft.title;
-    fTitle.append(lT, iT); fTitle.style.marginTop = '14px'; f.appendChild(fTitle);
-    var fEnd = el('div', 'pl-f'), lE = el('label', 'pl-lbl', t('pl.f.end')), iE = el('input', 'pl-in'); iE.type = 'date'; iE.id = 'plfEnd'; lE.htmlFor = 'plfEnd'; iE.value = draft.end;
+    fTitle.append(lT, iT); f.append(fTitle, seg);
+    var fEnd = el('div', 'pl-f'), lE = el('label', 'pl-lbl', t('pl.f.endOpt')), iE = el('input', 'pl-in'); iE.type = 'date'; iE.id = 'plfEnd'; lE.htmlFor = 'plfEnd'; iE.value = draft.end;
     var chips = el('div', 'pl-chips');
     [[182, 'pl.c.6m'], [365, 'pl.c.1y'], [730, 'pl.c.2y'], [1095, 'pl.c.3y'], [1825, 'pl.c.5y']].forEach(function (c) {
       var b = el('button', 'pl-chip', t(c[1])); b.type = 'button'; b.addEventListener('click', function () { iE.value = isoPlus(c[0]); draft.end = iE.value; longHint(); }); chips.appendChild(b);
@@ -460,7 +544,6 @@
       var ai = draft.how === 'ai', paste = draft.how === 'paste';
       fText.hidden = !paste; fLvl.hidden = !ai; fNote.hidden = !ai; noAi.hidden = aiReady() || !ai;
       go.textContent = ai ? t('pl.go.ai') : paste ? t('pl.go.paste') : t('pl.go.blank');
-      lE.textContent = t(ai ? 'pl.f.end' : 'pl.f.endOpt');
     }
     function grab() { draft.title = iT.value; draft.end = iE.value; draft.hours = iH.value; draft.level = iL.value; draft.note = iN.value; draft.text = iX.value; err.textContent = ''; }
     [iT, iE, iH, iL, iN, iX].forEach(function (i) { i.addEventListener('input', grab); });
@@ -472,42 +555,84 @@
         if (!plan) { err.textContent = t('pl.err.paste'); return; }
         if (title && !/^\s*\{/.test(draft.text)) plan.title = title.slice(0, 100); else if (!plan.title) plan.title = t('pl.untitled');
         if (end && end > today) plan.target = draft.end;
-        PD.save(); draft = { title: '', end: '', hours: '8', level: '', note: '', text: '', how: 'ai' }; closeDialog(); goTo('#/p/' + plan.id, t('pl.made', { n: plan.steps.length })); return;
+        PD.save(); draft = emptyDraft(); closeDialog(); goTo('#/p/' + plan.id, t('pl.made', { n: plan.steps.length })); return;
       }
       if (!title) { err.textContent = t('pl.err.title'); iT.focus(); return; }
       if (draft.how === 'blank') {
         var p0 = PD.create({ title: title, hours: hours, target: end && end > today ? draft.end : '' });
         PD.addStage(p0, 0, { title: '', days: 14 });
-        draft = { title: '', end: '', hours: '8', level: '', note: '', text: '', how: 'ai' }; closeDialog(); location.hash = '#/p/' + p0.id; return;
+        draft = emptyDraft(); closeDialog(); location.hash = '#/p/' + p0.id; return;
       }
-      if (!end || end <= today) { err.textContent = t('pl.err.date'); iE.focus(); return; }
-      if (!aiReady()) { openAiSetup(function (ok) { openCreate(); if (ok) setTimeout(function () { var s = dlg.querySelector('form'); if (s) s.requestSubmit(); }, 40); }); return; }
-      var days = GM.nDays(today, end) + 1;
-      // working: the dialog turns into a progress panel
-      var box = el('div', 'pl-dbody'); dlg._locked = true;
-      box.appendChild(el('h2', '', t('pl.ai.working')));
-      var line = el('p', 'pl-dsub'); line.append(el('span', 'pl-spin'), document.createTextNode(' ' + t('pl.ai.workingSub'))); box.appendChild(line);
-      var msg = el('p', 'pl-err'); box.appendChild(msg);
-      var foot2 = el('div', 'pl-dfoot'); var cancel = btn(t('pl.cancel'), 'ghost', function () { if (ctl) ctl.abort(); dlg._locked = false; openCreate(); }); foot2.appendChild(cancel); box.appendChild(foot2);
-      openDialog(box, { onClose: function () { dlg._locked = false; if (ctl) ctl.abort(); } });
-      ctl = new AbortController();
-      PlanAI.outline({ title: title, end: draft.end, days: days, hours: hours, level: draft.level.trim(), note: draft.note.trim() }, ctl.signal).then(function (r) {
-        dlg._locked = false;
-        if (!r.ok) { box.querySelector('h2').textContent = t('pl.ai.nope'); line.textContent = r.reason || t('pl.notScope'); cancel.textContent = t('pl.back2form'); return; }
-        var plan = PD.create({ title: title, hours: hours, level: draft.level.trim(), note: draft.note.trim(), target: draft.end });
-        PD.applyOutline(plan, r, { fit: days });
-        draft = { title: '', end: '', hours: '8', level: '', note: '', text: '', how: 'ai' };
-        closeDialog(); goTo('#/p/' + plan.id, r.partial ? t('pl.made.partial', { n: plan.steps.length }) : t('pl.made', { n: plan.steps.length }));
-      }, function (e) {
-        dlg._locked = false;
-        if (e && e.code === 'cancelled') return;
-        box.querySelector('h2').textContent = t('pl.ai.failed'); line.textContent = ''; msg.textContent = aiFail(e);
-        cancel.textContent = t('pl.back2form');
-        var retry = btn(t('pl.retry'), 'main', function () { dlg._locked = false; openCreate(); setTimeout(function () { var s = dlg.querySelector('form'); if (s) s.requestSubmit(); }, 40); }); foot2.appendChild(retry);
-      });
+      if (iE.validity.badInput || (draft.end && (!end || end <= today))) { err.textContent = t('pl.err.date'); iE.focus(); return; }
+      var options = { title: title, end: draft.end, days: end ? GM.nDays(today, end) + 1 : 0, hours: hours, level: draft.level.trim(), note: draft.note.trim() };
+      if (aiReady()) generate(options);
+      else openAiSetup(function (ok) { if (ok) generate(options); else openCreate(); });
     });
-    openDialog(f, { onClose: function () { dlg._locked = false; if (ctl) { ctl.abort(); } } });
+    openDialog(f);
     sync(); setTimeout(function () { iT.focus(); }, 40);
+  }
+
+  // The outline is saved before the second request. A failed or skipped lesson
+  // can be completed from the stage page without asking for the whole path again.
+  async function generate(options) {
+    var ctl = new AbortController(), plan, road, result;
+    var box = el('div', 'pl-dbody'), title = el('h2', '', t('pl.ai.working'));
+    var line = el('p', 'pl-dsub'), msg = el('p', 'pl-err'), foot = el('div', 'pl-dfoot');
+    line.setAttribute('role', 'status');
+    line.append(el('span', 'pl-spin'), document.createTextNode(' ' + t('pl.ai.workingSub')));
+    var cancel = btn(t('pl.cancel'), 'ghost', function () {
+      if (plan) { finish(); return; }
+      ctl.abort(); dlg._locked = false; openCreate();
+    });
+    foot.appendChild(cancel); box.append(title, line, msg, foot);
+    dlg._locked = true;
+    function onEscape(e) {
+      if (active()) { e.preventDefault(); cancel.click(); }
+    }
+    dlg.addEventListener('cancel', onEscape, { signal: ctl.signal });
+    openDialog(box, { onClose: function () {
+      dlg._locked = false; ctl.abort(); if (road) road.destroy();
+    } });
+    function active() { return dlg.open && box.isConnected && !ctl.signal.aborted; }
+    function finish() {
+      if (!active()) return;
+      ctl.abort();
+      var first = plan.steps[0], notice = [];
+      if (PD.lastError()) notice.push(t('pl.s.saveFailed'));
+      if (result.partial) notice.push(t('pl.made.partial', { n: plan.steps.length }));
+      if (!first.tasks.length || !first.res.length || !first.practice.length) notice.push(t('pl.start.incomplete'));
+      closeDialog(); goTo('#/p/' + plan.id, notice.join(' '));
+    }
+    try {
+      result = await PlanAI.outline(options, ctl.signal);
+      if (!active()) return;
+      if (!result.ok) {
+        dlg._locked = false; title.textContent = t('pl.ai.nope'); line.textContent = result.reason || t('pl.notScope');
+        cancel.textContent = t('pl.back2form'); return;
+      }
+    } catch (e) {
+      if (!active()) return;
+      dlg._locked = false; title.textContent = t('pl.ai.failed'); line.textContent = ''; msg.textContent = aiFail(e);
+      cancel.textContent = t('pl.back2form');
+      foot.appendChild(btn(t('pl.retry'), 'main', function () { ctl.abort(); generate(options); }));
+      return;
+    }
+    plan = PD.create({ title: options.title, hours: options.hours, level: options.level, note: options.note, target: options.end });
+    PD.applyOutline(plan, result, { fit: options.days });
+    draft = emptyDraft();
+    title.textContent = t('pl.start.preparing');
+    line.lastChild.textContent = ' ' + t('pl.start.materials');
+    cancel.textContent = t('pl.start.skip');
+    var host = el('div', 'pl-generating');
+    box.insertBefore(host, msg);
+    road = PlanRoad.create(host, {}); road.update(roadModel(plan));
+    var first = plan.steps[0];
+    try {
+      var lesson = await PlanAI.draft(plan, 0, { goal: !first.goal, tasks: true, res: true, practice: true }, ctl.signal);
+      if (!active()) return;
+      PD.applyDraft(first, lesson); PD.save();
+    } catch (e) { /* The outline still works. The stage can fill in the rest. */ }
+    finish();
   }
 
   /* ================= one plan ================= */
@@ -560,6 +685,8 @@
       head.appendChild(el('h1', 'pl-ptitle', plan.title || t('pl.untitled')));
       var n = plan.steps.length, end = PD.endDate(plan);
       head.appendChild(el('p', 'pl-pmeta', n ? t('pl.meta', { n: n, from: fmtD(plan.start, true), to: fmtD(end, true), h: plan.hours }) : t('pl.meta0', { h: plan.hours })));
+      var nextStage = stageLink(plan);
+      if (nextStage) head.appendChild(nextStage);
       if (n) {
         var prog = PD.progress(plan), pc = Math.round(prog * 100), left = GM.nDays(GM.startOfToday(), GM.parse(end)), c = PD.counts(plan), fin = plan.steps.every(function (x) { return x.status === 'done'; });
         head.appendChild(pill({ icon: 'goal', label: t('pl.card.finish'), sub: t('pl.card.pctDone', { n: pc }), days: left, date: fmtD(end, true), hue: plan.hue, fill: prog, word: fin ? t('pl.card.done') : null, state: fin ? '' : 'cur' }));

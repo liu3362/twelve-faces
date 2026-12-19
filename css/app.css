@@ -113,19 +113,31 @@
   .pill > span { flex: none; }
   .pill > .pw { flex: 0 1 auto; min-width: 1.5em; overflow: hidden; text-overflow: ellipsis; }
   .bar-r .gear, .bar-r .all { flex: 0 0 auto; }
-  @media (max-width: 480px) {
+  .bar-r .fu-plan { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 700; }
+  #setBtn svg { display: none; }
+  @media (max-width: 600px) {
     .bar-r .gear, .bar-r .all summary { padding-inline: 9px; }
     /* the All-subjects list hangs from the whole header, so it stays on screen wherever its button ends up */
     .bar { position: relative; }
-    .all { position: static; }
+    .bar .all { position: static; }
     .all-list { max-width: 100%; box-sizing: border-box; }
-    .bar { gap: 6px; }
-    .bar-r { gap: 6px; }
-    .bar:has(.pill:not([hidden])) .brand { display: none; }
-    .bar:has(.pill:not([hidden])) { justify-content: flex-end; }
-    /* if the pill still doesn't fit next to the buttons, it moves to its own line instead of being cut */
-    .bar:has(.pill:not([hidden])) .bar-r { flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
-    .bar:has(.pill:not([hidden])) .pill { order: 3; }
+    .bar .brand { display: none; }
+    .bar-r { flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+    .bar-r .fu-plan { margin-right: auto; }
+    .bar-r .pill { order: 3; }
+  }
+  @media (max-width: 450px) {
+    #setBtn span, .bar-r .fu-plan::before { display: none; }
+    #setBtn svg { display: block; }
+    .bar-r .gear, .bar-r .all summary { padding-inline: 7px; }
+    /* Let long subject labels wrap inside their button, keeping the four controls together. */
+    .bar-r { display: grid; grid-template-columns: auto max-content max-content minmax(0, max-content); justify-content: stretch; }
+    .bar-r .all summary { white-space: normal; text-align: center; line-height: 1.25; }
+    .bar-r .pill { grid-column: 1 / -1; justify-self: end; }
+  }
+  @media (max-width: 385px) {
+    .bar-r { gap: 4px; }
+    .bar-r .gear, .bar-r .all summary { font-size: 12px; padding-inline: 5px; }
   }
   .pill { appearance: none; border: 1px solid var(--accent); background: var(--soft); color: var(--fg); border-radius: 999px; padding: 5px 12px; font: 500 13px/1.2 var(--f-mono); font-variant-numeric: tabular-nums; cursor: pointer; white-space: nowrap; }
   .pill.done { animation: blink 1s steps(2, jump-none) infinite; }
