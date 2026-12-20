@@ -217,10 +217,13 @@
         if (mk.x <= 0.02 || mk.x >= N) return;
         var y = yBot - m(mk.x), x = cx + hw(y);
         if (y < yTop + 6 || lastY - y < 13) return;
-        var room = Wv - (x + 18) - 4; if (room < 22) return;
+        // Shorten the tick on a narrow road, but never clip a date at the card edge.
+        var fs = mk.major ? 11.5 : 10.5;
+        var gap = Math.min(18, Wv - x - textW(mk.text, fs, mk.major ? 750 : 600, famBody) - 7);
+        if (gap < 10) return;
         lastY = y;
-        sv('line', { x1: x + 3, y1: y, x2: x + 15, y2: y, 'class': 'pr-tick' + (mk.major ? ' major' : '') }, gMargin);
-        sv('text', { x: x + 18, y: y + 4, 'class': 'pr-tm' + (mk.major ? ' major' : ''), 'font-size': mk.major ? 11.5 : 10.5 }, gMargin).textContent = mk.text;
+        sv('line', { x1: x + 3, y1: y, x2: x + gap - 3, y2: y, 'class': 'pr-tick' + (mk.major ? ' major' : '') }, gMargin);
+        sv('text', { x: x + gap, y: y + 4, 'class': 'pr-tm' + (mk.major ? ' major' : ''), 'font-size': fs }, gMargin).textContent = mk.text;
       });
       /* the goal's date, beside the die */
       if (model.goal && (model.goal.text || model.goal.sub)) {
@@ -272,7 +275,7 @@
       if (!dieCtx || !global.Dodeca || !dieCv.width) return;
       dieCtx.setTransform(dpr, 0, 0, dpr, 0, 0); dieCtx.clearRect(0, 0, W, dieCv.height / dpr);
       var bob = reduced || mini ? 0 : Math.sin(tm / 900) * 2.2, pale = !!(global.Theme && !Theme.isDark());      // by day the sky behind it is pale: frosted glass and dark lines instead of smoked glass
-      Dodeca.paint(dieCtx, { x: cx, y: yTop - dieR * 0.15 + bob, r: dieR, spin: reduced || mini ? 0.5 : tm * 0.00032, style: Dodeca.styleOf('p:' + model.seed, !!(model.goal && model.goal.long)), hl: 0, lit: Math.round(clamp(model.goal.lit, 0, 1) * 12), ghost: model.stages.length ? 0 : 1,
+      Dodeca.paint(dieCtx, { x: cx, y: yTop - dieR * 0.15 + bob, r: dieR, spin: reduced || mini ? 0.5 : tm * 0.00032, style: opt.style || Dodeca.styleOf('p:' + model.seed, !!(model.goal && model.goal.long)), hl: 0, lit: Math.round(clamp(model.goal.lit, 0, 1) * 12), ghost: model.stages.length ? 0 : 1,
         hue: model.hue, sat: pale ? 78 : 82, lum: pale ? 60 : 66, light: pale, alpha: 1, labels: null, font: famBody, labelOut: null });
     }
     function dieLoop(tm) {
@@ -322,13 +325,22 @@
       svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
     }
     if (typeof ResizeObserver === 'function') { var roRaf = 0; ro = new ResizeObserver(function () { if (dead || roRaf) return; roRaf = requestAnimationFrame(function () { roRaf = 0; if (dead) return; var r = host.getBoundingClientRect(); if (Math.round(r.width) !== W || Math.round(r.height) !== H) resize(); }); }); ro.observe(host); }
-    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { if (!dead) { measure(); drawn = false; draw(); } });
+    function fontsReady() { if (!dead) { measure(); drawn = false; draw(); } }
+    if (!mini && document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fontsReady);
     layout();
 
     return {
       update: update, setFocus: setFocus, resize: resize, indexAt: indexAt,
       focus: function () { return cur; },
-      destroy: function () { dead = true; if (offTheme) offTheme(); if (raf) cancelAnimationFrame(raf); if (dieRaf) cancelAnimationFrame(dieRaf); if (ro) ro.disconnect(); host.textContent = ''; host.classList.remove('pr'); }
+      destroy: function () {
+        dead = true;
+        if (!mini && document.fonts && document.fonts.removeEventListener) document.fonts.removeEventListener('loadingdone', fontsReady);
+        if (offTheme) offTheme();
+        if (raf) cancelAnimationFrame(raf);
+        if (dieRaf) cancelAnimationFrame(dieRaf);
+        if (ro) ro.disconnect();
+        host.textContent = ''; host.classList.remove('pr');
+      }
     };
   }
 

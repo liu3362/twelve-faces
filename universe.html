@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#060818">
@@ -11,15 +12,21 @@
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="css/countdown.css">
 <link rel="stylesheet" href="css/universe.css">
+<link rel="stylesheet" href="css/spaces.css">
 </head>
 <body class="un">
 <canvas id="unCanvas" role="img" data-i18n-aria-label="un.aria"></canvas>
 
 <header class="un-top">
-  <a class="un-back" href="index.html" data-i18n="un.back"></a>
+  <a class="un-home" href="index.html#home" data-i18n-title="home.back" data-i18n-aria-label="home.back"><img width="28" height="28" src="icon.svg" alt=""></a>
   <div class="un-ttl"><h1 data-i18n="un.title"></h1><p data-i18n="un.slogan"></p></div>
+  <nav class="tf-nav" data-i18n-aria-label="nav.spaces">
+    <a href="plan.html" data-i18n="nav.plan"></a>
+    <a href="study.html" data-i18n="nav.study" data-i18n-title="pl.study"></a>
+    <a href="#" aria-current="page" data-i18n="nav.universe"></a>
+  </nav>
   <div class="un-tools">
-    <button class="un-btn main" id="unAdd" type="button"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span data-i18n="un.add"></span></button>
+    <button class="un-btn main" id="unAdd" type="button" data-i18n-aria-label="un.add"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span data-i18n="un.add"></span></button>
     <button class="un-btn" id="unEx" type="button" aria-pressed="false" data-i18n="un.example" hidden></button>
     <button class="un-btn icon" id="unReplay" type="button" data-i18n-aria-label="un.replay" data-i18n-title="un.replay"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M4 2.5l9 5.5-9 5.500z" fill="currentColor"/></svg></button>
     <button class="un-btn icon" id="unSave" type="button" data-i18n-aria-label="un.save" data-i18n-title="un.save"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 2v8M4.500 7L8 10.500 11.500 7M3 13.500h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
@@ -55,7 +62,10 @@
     </div>
     <div class="un-goalhint" id="unGoalHint" hidden>
       <p data-i18n="un.goalHint"></p>
-      <a class="un-btn main" href="index.html#future/new" data-i18n="un.goalBtn"></a>
+      <div class="un-acts">
+        <a class="un-btn main" href="plan.html" data-i18n="pl.new"></a>
+        <a class="un-btn" href="study.html#future/new" data-i18n="fu.title"></a>
+      </div>
     </div>
     <div id="unFields">
       <label class="un-f"><span data-i18n="un.f.title"></span><input type="text" id="unFName" maxlength="60" autocomplete="off"></label>
@@ -85,6 +95,7 @@
 <script src="locales/ja.js"></script>
 <script src="locales/ko.js"></script>
 <script src="js/goalmath.js"></script>
+<script src="js/plan-data.js"></script>
 <script src="js/dodeca.js"></script>
 <script src="js/countdown.js"></script>
 <script src="js/universe.js"></script>

@@ -2,22 +2,34 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <script src="js/theme.js"></script>
-<title data-i18n="pl.title">The road ahead</title>
+<title data-i18n="app.name">Twelve Faces</title>
+<meta name="description" data-i18n-content="pl.start.promise" content="Turn a learning goal into a path with a first task, a chapter to read and a lesson to watch.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <!-- Web fonts are optional: if they can’t load (e.g. Google is blocked), system fonts are used and the page doesn’t stall -->
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="css/countdown.css">
 <link rel="stylesheet" href="css/plan.css">
+<link rel="stylesheet" href="css/spaces.css">
+<link rel="stylesheet" href="css/plan-home.css">
 </head>
 <body class="pl">
 <div class="pl-sky" aria-hidden="true"><i></i><b></b></div>
 <header class="pl-top">
-  <a class="pl-back" id="plBack" href="index.html" data-i18n="pl.back"></a>
+  <a class="tf-brand" href="index.html#home" data-i18n-title="home.back"><img src="icon.svg" width="32" height="32" alt=""><span data-i18n="app.name"></span></a>
   <nav class="pl-crumb" id="plCrumb" data-i18n-aria-label="pl.crumb"></nav>
-  <button class="pl-btn icon pl-theme" id="plTheme" type="button" aria-haspopup="menu" aria-expanded="false" data-i18n-aria-label="set.theme" data-i18n-title="set.theme"></button>
+  <nav class="tf-nav" data-i18n-aria-label="nav.spaces">
+    <a href="#/" aria-current="page" data-i18n="nav.plan"></a>
+    <a href="study.html" data-i18n="nav.study" data-i18n-title="pl.study"></a>
+    <a href="universe.html" data-i18n="nav.universe"></a>
+  </nav>
+  <div class="pl-tools">
+    <button class="pl-btn icon" id="plLang" type="button" aria-haspopup="menu" aria-expanded="false" data-i18n-aria-label="set.lang" data-i18n-title="set.lang"></button>
+    <button class="pl-btn icon pl-theme" id="plTheme" type="button" aria-haspopup="menu" aria-expanded="false" data-i18n-aria-label="set.theme" data-i18n-title="set.theme"></button>
+  </div>
 </header>
 
 <main class="pl-main" id="plMain"></main>
@@ -50,5 +62,6 @@
 <script src="js/plan.js"></script>
 <script src="js/plan-models-ui.js"></script>
 <script src="js/plan-stage.js"></script>
+<script src="js/plan-home.js"></script>
 </body>
 </html>

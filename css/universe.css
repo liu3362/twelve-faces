@@ -21,9 +21,8 @@ body.un { background: var(--bg); color: var(--ink); font: 15px/1.45 var(--f-body
 /* top bar */
 .un-top { position: fixed; z-index: 5; top: 0; left: 0; right: 0; height: var(--top); display: flex; align-items: center; gap: 14px; padding: env(safe-area-inset-top) 16px 0;
   background: linear-gradient(180deg, rgba(6, 8, 24, .82), rgba(6, 8, 24, 0)); transition: opacity .6s; }
-.un-back { color: var(--mute); text-decoration: none; font-size: 14px; padding: 8px 4px; white-space: nowrap; }
-.un-back:hover { color: var(--ink); }
-.un-ttl { min-width: 0; }
+.un-home { display: flex; filter: brightness(0) invert(92%); }
+.un-ttl { min-width: 0; margin-right: auto; }
 .un-ttl h1 { margin: 0; font: 700 19px/1.1 var(--f-head); letter-spacing: .01em; }
 .un-ttl p { margin: 3px 0 0; font-size: 12.5px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .un-tools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
@@ -133,7 +132,6 @@ body.un-intro .un-top, body.un-intro .un-panel, body.un-intro .un-time, body.un-
   .un-top { gap: 8px; padding-inline: 10px; }
   .un-ttl p { display: none; }
   .un-ttl h1 { font-size: 16.5px; white-space: nowrap; }
-  .un-back { font-size: 0; padding: 8px 6px; } .un-back::before { content: "←"; font-size: 20px; }
   .un-btn { padding: 0 11px; min-height: 34px; }
   .un-btn.icon { width: 34px; padding: 0; }
   .un-btn.main span { display: none; }
@@ -147,10 +145,18 @@ body.un-intro .un-top, body.un-intro .un-panel, body.un-intro .un-time, body.un-
   body.un-intro .un-grab { display: none; }
   .un-dlg { padding: 16px; }
 }
+@media (max-width: 660px) {
+  :root { --top: calc(88px + env(safe-area-inset-top)); }
+  .un-top { flex-wrap: wrap; gap: 0 8px; }
+  .un-tools { flex-basis: 100%; justify-content: center; }
+  .un-btn.main span { display: inline; }
+}
+@media (max-width: 370px) {
+  .un-ttl h1 { font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
+}
 @media (prefers-reduced-motion: reduce) { .un-skip { animation: none; } .un-panel, .un-top, .un-time { transition: none; } }
 
 /* The sky and the little orb on the study room are one thing at two sizes: the orb grows into the sky, and the sky shrinks back into the orb. */
-@view-transition { navigation: auto; }
 #unCanvas { view-transition-name: uni-ball; }
 .un-top { view-transition-name: un-top; }
 .un-panel { view-transition-name: un-panel; }
@@ -159,4 +165,3 @@ body.un-intro .un-top, body.un-intro .un-panel, body.un-intro .un-time, body.un-
 ::view-transition-old(uni-ball), ::view-transition-new(uni-ball) { height: 100%; object-fit: cover; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .6s; }
 @keyframes uni-round-out { from { border-radius: 50%; } 70% { border-radius: 50%; } to { border-radius: 0; } }
-@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }

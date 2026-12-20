@@ -67,7 +67,7 @@
 
   html, body { height: 100%; }
   body {
-    box-sizing: border-box;
+    box-sizing: border-box; margin: 0;
     background: var(--bg);
     color: var(--fg);
     font: 15px/1.6 var(--f-body);
@@ -113,19 +113,27 @@
   .pill > span { flex: none; }
   .pill > .pw { flex: 0 1 auto; min-width: 1.5em; overflow: hidden; text-overflow: ellipsis; }
   .bar-r .gear, .bar-r .all { flex: 0 0 auto; }
-  @media (max-width: 480px) {
-    .bar-r .gear, .bar-r .all summary { padding-inline: 9px; }
-    /* the All-subjects list hangs from the whole header, so it stays on screen wherever its button ends up */
-    .bar { position: relative; }
-    .all { position: static; }
+  #setBtn svg { display: none; }
+  @media (max-width: 810px) {
+    .bar .brand { display: none; }
+    .bar { gap: 6px; position: relative; }
+    .bar .all { position: static; }
     .all-list { max-width: 100%; box-sizing: border-box; }
-    .bar { gap: 6px; }
     .bar-r { gap: 6px; }
-    .bar:has(.pill:not([hidden])) .brand { display: none; }
-    .bar:has(.pill:not([hidden])) { justify-content: flex-end; }
-    /* if the pill still doesn't fit next to the buttons, it moves to its own line instead of being cut */
-    .bar:has(.pill:not([hidden])) .bar-r { flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
-    .bar:has(.pill:not([hidden])) .pill { order: 3; }
+    .bar-r .gear, .bar-r .all summary { padding-inline: 8px; }
+  }
+  @media (max-width: 580px) {
+    .bar { flex-wrap: wrap; }
+    .bar .brand { display: flex; font-size: 15px; gap: 5px; }
+    .bar .brand img { width: 22px; height: 22px; }
+    .bar-r { flex-basis: 100%; justify-content: flex-end; }
+    .bar-r .pill { margin-right: auto; padding-inline: 6px; }
+    .bar-r .all summary { white-space: normal; text-align: center; line-height: 1.25; }
+  }
+  @media (max-width: 410px) {
+    #setBtn span { display: none; }
+    #setBtn svg { display: block; }
+    .bar-r .gear, .bar-r .all summary { font-size: 12px; padding-inline: 6px; }
   }
   .pill { appearance: none; border: 1px solid var(--accent); background: var(--soft); color: var(--fg); border-radius: 999px; padding: 5px 12px; font: 500 13px/1.2 var(--f-mono); font-variant-numeric: tabular-nums; cursor: pointer; white-space: nowrap; }
   .pill.done { animation: blink 1s steps(2, jump-none) infinite; }
@@ -550,10 +558,8 @@
 
   /* Going to the universe page and coming back: the little orb grows into the whole sky, and the sky shrinks back into the orb (cross-page view transitions;
      browsers that can't do them just change page). The same names are on the sky in universe.css. */
-  @view-transition { navigation: auto; }
   .orb canvas { view-transition-name: uni-ball; }
   ::view-transition-group(uni-ball) { overflow: clip; animation-name: -ua-view-transition-group-anim-uni-ball, uni-round-in; animation-duration: .8s; animation-timing-function: cubic-bezier(.45, .05, .2, 1); }
   ::view-transition-old(uni-ball), ::view-transition-new(uni-ball) { height: 100%; object-fit: cover; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .6s; }
   @keyframes uni-round-in { from { border-radius: 0; } 25% { border-radius: 0; } to { border-radius: 50%; } }
-  @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }

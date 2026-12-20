@@ -5,7 +5,7 @@
   'use strict';
   var link = document.getElementById('orb'), cv = document.getElementById('orbCv');
   if (!link || !cv || !cv.getContext) return;
-  var ball = null, SRC = ['js/universe.js', 'js/universe-data.js'], timer = 0;
+  var ball = null, SRC = ['js/universe.js', 'js/plan-data.js', 'js/universe-data.js'], timer = 0;
 
   function add(i, done) {
     if (i >= SRC.length) return done();
@@ -26,7 +26,7 @@
     feed(true);
     link.classList.add('on');
     document.addEventListener('tf-goals', soon);                                   // future.js and app.js say so when goals or study time change
-    window.addEventListener('storage', function (e) { if (!e.key || /^tf-(goals|hist|uni)$/.test(e.key)) soon(); });
+    window.addEventListener('storage', function (e) { if (!e.key || /^tf-(plans|goals|hist|uni)$/.test(e.key)) soon(); });
     window.addEventListener('pageshow', function (e) { if (e.persisted) feed(true); });    // back from the universe page
     link.addEventListener('pointerenter', function () { ball.ripple(-2.2, 24); });
     window.TFOrb = { ball: ball, refresh: soon };                                   // handy for tests

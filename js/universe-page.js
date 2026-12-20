@@ -136,14 +136,27 @@
       var pr = el('div', 'un-prog'); var bar = el('i'); bar.style.width = Math.round((c.lit || 0) * 100) + '%'; pr.appendChild(bar); f.appendChild(pr);
       f.appendChild(el('p', 'un-meta', t('un.progress', { p: Math.round((c.lit || 0) * 100) })));
       if (c.stage) f.appendChild(el('p', 'un-meta', t('un.nowStage', { label: c.stage.label, date: fmtIso(c.stage.to) })));
+      if (c.planId || c.goalId) {
+        var links = el('div', 'un-acts');
+        function link(url, key, main) {
+          var a = el('a', main ? 'un-btn main' : 'un-btn', t(key)); a.href = url; links.appendChild(a);
+        }
+        if (c.planId) {
+          var road = 'plan.html#/p/' + encodeURIComponent(c.planId);
+          if (c.stage) link(road + '/s/' + encodeURIComponent(c.stage.id), 'pl.row.open', true);
+          link(road, 'pl.s.whole', !c.stage);
+        }
+        if (c.goalId) link('study.html#future/' + encodeURIComponent(c.goalId), c.planId ? 'fu.title' : 'un.openRoad', !c.planId);
+        f.appendChild(links);
+      }
       if (c.summary) f.appendChild(el('p', 'un-note', c.summary));
     }
     if (c.note) f.appendChild(el('p', 'un-note', c.note));
     var lk = Dodeca.styleOf(c.id, Dodeca.isLong(c.end - c.start + 1)), lkName = Dodeca.styles[lk][/^zh/i.test(t('lang.html')) ? 'zh' : 'en'];
     f.appendChild(el('p', 'un-meta un-look', t('un.dieLook', { s: lk + ' · ' + lkName })));   // (for choosing a look: says which of the six this die has)
+    if (c.planId || c.goalId) return f;
     var acts = el('div', 'un-acts');
-    if (c.kind === 'goal' && c.goalId) { var a = el('a', 'un-btn main', t('un.openRoad')); a.href = 'index.html#future/' + encodeURIComponent(c.goalId); acts.appendChild(a); }
-    else if (!c.sample) {
+    if (!c.sample) {
       var ed = el('button', 'un-btn', t('un.edit')); ed.type = 'button'; ed.addEventListener('click', function () { openForm(UniData.getCustom(c.id)); }); acts.appendChild(ed);
       var del = el('button', 'un-btn danger', t('un.delete')); del.type = 'button';
       del.addEventListener('click', function () { if (!confirm(t('un.deleteConfirm', { title: c.title }))) return; UniData.removeCustom(c.id); selId = null; refresh(false); });
@@ -227,7 +240,7 @@
 
   /* ---------- layout: the ball lives in whatever space the panel and the slider leave ---------- */
   function layout() {
-    var top = mobile.matches ? 58 : 64, bot = mobile.matches ? 96 : 100, right = 0;
+    var top = document.querySelector('.un-top').offsetHeight, bot = mobile.matches ? 96 : 100, right = 0;
     if (!$('unBanner').hidden) top += mobile.matches ? 52 : 34;
     if (!mobile.matches) right = Math.max(0, window.innerWidth - panel.getBoundingClientRect().left + 8);
     else if (panel.classList.contains('open')) bot += Math.min(window.innerHeight * 0.5, panel.offsetHeight) + 6;
@@ -270,7 +283,7 @@
   window.addEventListener('resize', function () { layout(); setupSlider(); inp.value = String(daysToPos(focus)); });
   if (mobile.addEventListener) mobile.addEventListener('change', layout);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(false); });
-  window.addEventListener('storage', function (e) { if (/^tf-(goals|uni|hist)$/.test(e.key || '')) refresh(false); });
+  window.addEventListener('storage', function (e) { if (!e.key || /^tf-(plans|goals|uni|hist)$/.test(e.key)) refresh(false); });
 
   layout();
   refresh(true);

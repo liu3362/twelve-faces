@@ -1,6 +1,6 @@
-/* universe-data.js — what goes into the universe: your goals from the road (tf-goals), the stages and studies you add by hand (tf-uni), or a made-up example.
+/* universe-data.js — plans (tf-plans), timeline goals (tf-goals), entries you add by hand (tf-uni), or a made-up example.
  * UniData.load() -> { cells: [engine cells], mode: 'mine' | 'example' }
- * An engine cell: { id, title, kind: 'goal'|'study'|'life', hue, start, end (day offsets from today), w (size), lit (0..1, goals only), from, to (ISO or ''), open, goalId, note, sample } */
+ * An engine cell: { id, title, kind: 'goal'|'study'|'life', hue, start, end (day offsets from today), w (size), lit (0..1, goals only), from, to (ISO or ''), open, planId, goalId, note, sample } */
 (function (global) {
   'use strict';
   var KEY = 'tf-uni', DAY = 864e5;
@@ -38,6 +38,22 @@
   function goals() {
     try { var v = JSON.parse(localStorage.getItem('tf-goals') || 'null'); return v && Array.isArray(v.goals) ? v.goals : []; } catch (e) { return []; }
   }
+  function fromPlan(p) {
+    var dates = PlanData.dates(p), i = PlanData.hereIndex(p), stage = p.steps[i];
+    var to = dates.length ? dates[dates.length - 1].to : p.target, start = dayOff(p.start), end = dayOff(to);
+    if (start == null) return null;
+    if (end == null) end = Math.max(start + 30, 30);
+    end = Math.max(start, end);
+    return { id: 'p:' + p.id, title: p.title || t('pl.untitled'), kind: 'goal', hue: p.hue, start: start, end: end, w: weightFor(end - start),
+      lit: PlanData.progress(p), from: p.start, to: to, open: !to, planId: p.id, summary: p.summary,
+      stage: stage ? { id: stage.id, label: stage.title || t('pl.untitled'), to: dates[i].to } : null };
+  }
+  function copiedFrom(p, g) {
+    if (p.sourceGoalId) return p.sourceGoalId === g.id;
+    // Older copies have no source ID. Require the original outline and dates before sharing a cell.
+    return p.title === g.title && p.target === g.date && p.steps.length && p.steps.length === g.stages.length &&
+      p.start === g.stages[0].from && g.stages.every(function (s, i) { return s.label === p.steps[i].title; });
+  }
 
   /* a made-up life, measured from today: it looks forward (the road ahead), with just a little behind you and a few things under way now.
    * [start, end, kind, hue, lit]  start/end are days from today; lit is the progress of a goal (or of a study that tracks it) */
@@ -58,7 +74,16 @@
 
   function load() {
     var s = state(), mine = [];
-    goals().forEach(function (g) { var c = fromGoal(g); if (c) mine.push(c); });
+    var timeline = goals().filter(function (g) { return g && g.id && Array.isArray(g.stages); });
+    var plans = global.PlanData ? PlanData.load().plans : [];
+    plans.forEach(function (p) {
+      if (p.ex) return;
+      var c = fromPlan(p); if (!c) return;
+      var i = timeline.findIndex(function (g) { return copiedFrom(p, g); });
+      if (i >= 0) c.goalId = timeline.splice(i, 1)[0].id;
+      mine.push(c);
+    });
+    timeline.forEach(function (g) { var c = fromGoal(g); if (c) mine.push(c); });
     s.cells.forEach(function (c) { var x = fromCustom(c); if (x) mine.push(x); });
     var example = (s.ex || !mine.length);
     return { cells: example ? sample() : mine, mode: example ? 'example' : 'mine', mineCount: mine.length, wantsExample: !!s.ex };

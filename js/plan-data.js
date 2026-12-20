@@ -1,5 +1,5 @@
 /* plan-data.js — the long-range plans: one big goal cut into dozens of stages, like a syllabus.
- * A plan:  { id, title, start, target, hours, level, note, hue, created, face, summary, ex, models: [method], steps: [stage] }
+ * A plan:  { id, title, start, target, hours, level, note, hue, created, face, sourceGoalId, summary, ex, models: [method], steps: [stage] }
  * A stage: { id, title, phase, days, goal, status: 'todo'|'doing'|'done', doneOn,
  *            tasks: [{id, t, done, resIds?}], res: [{id, kind, title, note, url, q}], practice: [{id, q, hint, a, fb, model, v}],
  *            notes, results: [{id, text, url, date}], log: [{id, date, min, text}], models: [method] }
@@ -79,7 +79,7 @@
     return {
       id: p.id ? String(p.id).slice(0, 40) : uid('p'), title: line(p.title, 100), start: isoOk(p.start) ? p.start : today(), target: isoOk(p.target) ? p.target : '',
       hours: int(p.hours, 1, 80, 6), level: str(p.level, 400), note: str(p.note, 800), hue: int(p.hue, 0, 359, 185), created: isoOk(p.created) ? p.created : today(),
-      face: line(p.face, 60), summary: str(p.summary, 400), ex: !!p.ex, models: cleanModels(p.models, 30), steps: arr(p.steps).slice(0, 400).map(cleanStage)
+      face: line(p.face, 60), sourceGoalId: line(p.sourceGoalId, 80), summary: str(p.summary, 400), ex: !!p.ex, models: cleanModels(p.models, 30), steps: arr(p.steps).slice(0, 400).map(cleanStage)
     };
   }
 
@@ -100,7 +100,7 @@
   function get(id) { var a = S().plans; for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
   function create(o) {
     o = o || {};
-    var p = cleanPlan({ title: o.title, start: o.start || today(), target: o.target, hours: o.hours, level: o.level, note: o.note, face: o.face, hue: o.hue != null ? o.hue : HUES[S().plans.length % HUES.length], steps: o.steps || [], models: o.models, summary: o.summary, ex: o.ex });
+    var p = cleanPlan({ title: o.title, start: o.start || today(), target: o.target, hours: o.hours, level: o.level, note: o.note, face: o.face, sourceGoalId: o.sourceGoalId, hue: o.hue != null ? o.hue : HUES[S().plans.length % HUES.length], steps: o.steps || [], models: o.models, summary: o.summary, ex: o.ex });
     S().plans.push(p); save(); return p;
   }
   function remove(id) { S().plans = S().plans.filter(function (p) { return p.id !== id; }); save(); }
@@ -262,6 +262,40 @@
     plan.steps = steps; if (outline.summary) plan.summary = str(outline.summary, 400);
     save(); return true;
   }
+  /* Merge a PlanAI.draft result into one stage. The caller saves after the merge. */
+  function applyDraft(s, r) {
+    if (r.goal && !s.goal.trim()) s.goal = r.goal;
+    var tasks = new Map(s.tasks.map(function (x) { return [x.t.toLowerCase(), x]; }));
+    (r.tasks || []).forEach(function (x) {
+      if (tasks.has(x.toLowerCase())) return;
+      var task = { id: uid('t'), t: x, done: false };
+      s.tasks.push(task); tasks.set(x.toLowerCase(), task);
+    });
+    var resources = new Map(s.res.map(function (x) { return [x.title.toLowerCase(), x]; }));
+    (r.res || []).forEach(function (x) {
+      if (resources.has(x.title.toLowerCase())) return;
+      var resource = { id: uid('r'), kind: x.kind, title: x.title, note: x.note, url: '', q: x.q };
+      s.res.push(resource); resources.set(x.title.toLowerCase(), resource);
+    });
+    // Resolve draft positions after deduplication. Never overwrite a learner's choices.
+    var links = new Map();
+    (r.links || []).forEach(function (pair) {
+      var task = typeof pair[0] === 'string' ? tasks.get(pair[0].toLowerCase()) : pair[0];
+      var res = pair[1].id ? pair[1] : resources.get(pair[1].title.toLowerCase());
+      if (s.tasks.indexOf(task) < 0 || s.res.indexOf(res) < 0 || task.resIds) return;
+      var ids = links.get(task) || [];
+      if (ids.length < 2 && ids.indexOf(res.id) < 0) ids.push(res.id);
+      links.set(task, ids);
+    });
+    links.forEach(function (ids, task) { task.resIds = ids; });
+    var seen = new Set(s.practice.map(function (x) { return x.q.slice(0, 60).toLowerCase(); }));
+    (r.practice || []).forEach(function (x) {
+      var key = x.q.slice(0, 60).toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      s.practice.push({ id: uid('q'), q: x.q, hint: x.hint, a: '', fb: '', model: '', v: '' });
+    });
+  }
   /* A typed or pasted outline: "# Phase" (or "Phase name:") lines name phases, other lines are stages, an indented line under a stage is its goal,
    * and "(14d)", "(2 weeks)", "（3个月）" at the end of a line sets how long it takes. Stages without a length share what is left of opts.total evenly. */
   var UNIT = { d: 1, day: 1, days: 1, '天': 1, '日': 1, w: 7, wk: 7, week: 7, weeks: 7, '周': 7, '星期': 7, m: 30, mo: 30, month: 30, months: 30, '个月': 30, '月': 30 };
@@ -330,11 +364,11 @@
       var a = GM.parse(s.from), b = GM.parse(s.to), n = a && b ? Math.max(1, GM.nDays(a, b) + 1) : 14;
       return { title: s.label, days: n, tasks: arr(s.tasks).map(function (x) { return { t: x.t, done: !!x.done }; }), status: arr(s.tasks).length && s.tasks.every(function (x) { return x.done; }) ? 'done' : 'todo' };
     });
-    var p = create({ title: g.title, start: isoOk(g.created) && arr(g.stages)[0] && isoOk(g.stages[0].from) ? g.stages[0].from : today(), target: g.date, hours: g.hours, level: g.level, hue: g.hue, face: g.face, summary: g.summary, steps: steps });
+    var p = create({ title: g.title, sourceGoalId: g.id, start: isoOk(g.created) && arr(g.stages)[0] && isoOk(g.stages[0].from) ? g.stages[0].from : today(), target: g.date, hours: g.hours, level: g.level, hue: g.hue, face: g.face, summary: g.summary, steps: steps });
     return p;
   }
 
-  /* ---------- an example, so there is something to look at before any AI is set up ---------- */
+  /* ---------- Offline sample paths. Building a preview never changes the learner's plans. ---------- */
   var EX = [   // [phase, days]  (the titles and goals come from the language pack: pl.ex.s<n> and pl.ex.g<n>)
     [0, 10], [0, 14], [0, 14], [0, 14], [0, 21], [0, 14],
     [1, 21], [1, 21], [1, 28], [1, 28], [1, 21], [1, 28], [1, 28],
@@ -343,24 +377,44 @@
     [4, 56], [4, 56], [4, 70], [4, 70],
     [5, 84], [5, 98], [5, 112], [5, 105], [5, 120]
   ];
-  function example(start) {
+  function firstLesson(stage, tasks, res, practice) {
+    applyDraft(stage, { tasks: tasks, res: res,
+      links: [[tasks[0], res[0]], [tasks[0], res[1]], [tasks[1], res[0]], [tasks[2], res[1]]],
+      practice: [{ q: practice[0], hint: practice[1] }] });
+  }
+  function examplePlan(start, key) {
+    if (key === 'hardware' || key === 'ski') {
+      var spec = t('pl.ex.' + key), ski = key === 'ski', outline = [];
+      spec.phases.forEach(function (phase) {
+        phase[1].forEach(function (title) { outline.push({ phase: phase[0], title: title, days: ski ? 3 : 10 }); });
+      });
+      var sample = cleanPlan({ title: spec.title, start: start || today(), hours: ski ? 4 : 8, hue: ski ? 155 : 35,
+        summary: spec.summary, ex: true, steps: outline });
+      sample.target = endDate(sample);
+      sample.steps[0].goal = spec.goal;
+      firstLesson(sample.steps[0], spec.tasks, spec.resources.map(function (r) {
+        return { kind: r[0], title: r[1], note: r[2], q: r[1] };
+      }), spec.practice);
+      return sample;
+    }
     var steps = EX.map(function (e, i) { return { phase: t('pl.ex.p' + e[0]), days: e[1], title: t('pl.ex.s' + (i + 1)), goal: t('pl.ex.g' + (i + 1)) }; });
-    var p = cleanPlan({ title: t('pl.ex.title'), start: start || today(), hours: 8, level: t('pl.ex.level'), hue: 185, summary: t('pl.ex.summary'), ex: true, steps: steps });
+    steps.splice(11, 0, { phase: t('pl.ex.p1'), days: 14, title: t('pl.ex.s33'), goal: t('pl.ex.g33') });
+    steps.splice(14, 0, { phase: t('pl.ex.p1'), days: 14, title: t('pl.ex.s34'), goal: t('pl.ex.g34') });
+    fitDays(steps, 4 * 365);
+    var p = cleanPlan({ title: t('pl.ex.title'), start: start || today(), hours: 8, level: t('pl.ex.level'), hue: 218, summary: t('pl.ex.summary'), ex: true, steps: steps });
     p.target = endDate(p);
-    // the first stages are already under way, so the example shows a road with something behind it
-    for (var i = 0; i < 3; i++) { p.steps[i].status = 'done'; p.steps[i].doneOn = today(); }
-    p.steps[3].status = 'doing';
-    [['pl.ex.t1', 1], ['pl.ex.t2', 1], ['pl.ex.t3', 0], ['pl.ex.t4', 0], ['pl.ex.t5', 0]].forEach(function (x) { p.steps[3].tasks.push({ id: uid('t'), t: t(x[0]), done: !!x[1] }); });
-    p.steps[3].res.push({ id: uid('r'), kind: 'book', title: t('pl.ex.r1'), note: t('pl.ex.r1n'), url: '', q: t('pl.ex.r1') });
-    p.steps[3].res.push({ id: uid('r'), kind: 'video', title: t('pl.ex.r2'), note: t('pl.ex.r2n'), url: '', q: t('pl.ex.r2') });
-    var sample = p.steps[3];
-    sample.tasks[0].resIds = [sample.res[0].id];
-    sample.tasks[1].resIds = [sample.res[1].id];
-    sample.tasks[2].resIds = [sample.res[0].id, sample.res[1].id];
-    sample.tasks[3].resIds = [sample.res[0].id];
-    p.steps[3].practice.push({ id: uid('q'), q: t('pl.ex.q1'), hint: t('pl.ex.q1h'), a: '', fb: '', model: '', v: '' });
-    p.steps[3].practice.push({ id: uid('q'), q: t('pl.ex.q2'), hint: t('pl.ex.q2h'), a: '', fb: '', model: '', v: '' });
-    S().plans.push(p); save(); return p;
+    var first = p.steps[0];
+    var book = { kind: 'book', title: t('pl.ex.book'), note: t('pl.ex.chapter'), q: t('pl.ex.book') };
+    var video = { kind: 'video', title: t('pl.ex.video'), note: t('pl.ex.lesson'), q: t('pl.ex.video') };
+    var tasks = [t('pl.ex.start'), t('pl.ex.change'), t('pl.ex.run')];
+    firstLesson(first, tasks, [book, video], [t('pl.ex.try'), t('pl.ex.hint')]);
+    var chapters = { kind: 'book', title: t('pl.ex.r1'), note: t('pl.ex.r1n'), q: t('pl.ex.r1') };
+    var lectures = { kind: 'video', title: t('pl.ex.r2'), note: t('pl.ex.r2n'), q: t('pl.ex.r2') };
+    var files = [1, 2, 3, 4, 5].map(function (i) { return t('pl.ex.t' + i); });
+    applyDraft(p.steps[3], { tasks: files, res: [chapters, lectures],
+      links: [[files[0], chapters], [files[1], lectures], [files[2], chapters], [files[2], lectures], [files[3], chapters]],
+      practice: [{ q: t('pl.ex.q1'), hint: t('pl.ex.q1h') }, { q: t('pl.ex.q2'), hint: t('pl.ex.q2h') }] });
+    return p;
   }
 
   global.PlanData = {
@@ -370,6 +424,6 @@
     stageFill: stageFill, progress: progress, counts: counts, minutes: minutes, nextOpen: nextOpen,
     indexOf: indexOf, addStage: addStage, removeStage: removeStage, nudge: nudge, moveStage: moveStage, dupStage: dupStage, replaceStage: replaceStage, setStatus: setStatus,
     phases: phases, renamePhase: renamePhase, startPhaseAt: startPhaseAt,
-    applyOutline: applyOutline, parseOutlineText: parseOutlineText, exportPlan: exportPlan, importPlan: importPlan, fromGoal: fromGoal, example: example
+    applyOutline: applyOutline, applyDraft: applyDraft, parseOutlineText: parseOutlineText, exportPlan: exportPlan, importPlan: importPlan, fromGoal: fromGoal, examplePlan: examplePlan
   };
 })(typeof window !== 'undefined' ? window : globalThis);

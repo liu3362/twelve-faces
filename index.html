@@ -2,221 +2,118 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<script>
+  // The brand always opens #home. Keep old links to the timer, timeline and individual plans.
+  (function () {
+    function enter() {
+      var hash = location.hash, page;
+      if (/^#(?:study|future(?:\/[\w-]+)?)$/.test(hash) || /[?&]dice=(?:new|[a-z])(?:&|$)/i.test(location.search)) page = 'study.html';
+      else if (/^#\//.test(hash)) page = 'plan.html';
+      else if (!hash) {
+        try {
+          var saved = JSON.parse(localStorage.getItem('tf-plans') || '{}');
+          if (Array.isArray(saved.plans) && saved.plans.some(function (p) { return p && !p.ex; })) page = 'plan.html';
+        } catch (e) { /* Storage can be unavailable on a first visit. */ }
+      }
+      if (page) {
+        document.documentElement.hidden = true;
+        location.replace(page + location.search + hash);
+      }
+    }
+    enter();
+    window.addEventListener('hashchange', enter);
+  })();
+</script>
 <script src="js/theme.js"></script>
 <title data-i18n="app.name">Twelve Faces</title>
-<meta name="description" data-i18n-content="app.desc" content="">
+<meta name="description" data-i18n-content="pl.start.promise" content="Build a personal course from your goal, with a first task, a book, a video and a next step.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<!-- Web fonts are optional: if they can’t load (e.g. Google is blocked), system fonts are used and the page doesn’t stall -->
-<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap">
-<link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="css/countdown.css">
+<link rel="stylesheet" href="css/home.css">
 </head>
 <body>
-<div class="atmos" id="atmos" aria-hidden="true"></div>
-<div id="app">
-  <header class="bar">
-    <div class="brand" data-i18n="app.name"></div>
-    <div class="bar-r">
-      <button class="pill" id="pill" type="button" hidden></button>
-      <button class="gear" id="fuBtn" type="button" aria-expanded="false" aria-controls="future" data-i18n="fu.btn"></button>
-      <button class="gear" id="setBtn" type="button" data-i18n="hdr.settings"></button>
-      <details class="all" id="all">
-        <summary></summary>
-        <div class="all-list" id="allList"></div>
-      </details>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-3-1.9-6-2.4-10-1v14c3-1.3 6.9-.9 10 1 3.1-1.9 7-2.3 10-1V5c-4-1.4-7-.9-10 1Zm0 0v14"/></symbol>
+  <symbol id="video" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3Z"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2 2m11.6 11.6 2 2m0-15.6-2 2M6.2 17.8l-2 2"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9.35 9.35 0 0 1 10 3a9.3 9.3 0 1 0 11 11Z"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="m8.25 5.5 10.25 6.5-10.25 6.5Z" fill="currentColor"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</svg>
+<div class="horizon">
+  <div class="world">
+    <div class="mist" aria-hidden="true">
+      <span>Python</span><span data-i18n="home.stats"></span><span data-i18n="pl.ex.p3"></span>
+    </div>
+    <svg class="trail" viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M1112 710C1195 654 1473 572 1390 493S1040 434 1116 377Q1132 366 1177 349" pathLength="100"/>
+      <g id="trailLight"><circle r="20"/><circle r="8"/></g>
+    </svg>
+    <a class="beacon" href="plan.html#/sample/data" data-i18n-aria-label="home.road" data-i18n-title="home.road">
+      <canvas id="crystal" width="560" height="440" aria-hidden="true"></canvas>
+    </a>
+  </div>
+  <header>
+    <a class="brand" href="#home"><img src="icon.svg" alt="" width="38" height="38"><span data-i18n="app.name"></span></a>
+    <nav data-i18n-aria-label="nav.spaces">
+      <a href="plan.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 6 6-3 8 3 6-3v15l-6 3-8-3-6 3Zm6-3v15m8-12v15"/></svg><span data-i18n="nav.plan"></span></a>
+      <a href="study.html"><svg aria-hidden="true"><use href="#book"/></svg><span data-i18n="nav.study"></span></a>
+      <a href="universe.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.8"/><ellipse cx="12" cy="12" rx="12" ry="3.5" transform="rotate(-33 12 12)"/></svg><span data-i18n="nav.universe"></span></a>
+    </nav>
+    <div class="tools">
+      <label data-i18n-title="set.lang">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.4" ry="9.5"/><path d="M3 12h18"/></svg>
+        <select id="homeLang" data-i18n-aria-label="set.lang"></select>
+      </label>
+      <label data-i18n-title="set.theme">
+        <svg aria-hidden="true"><use class="light" href="#sun"/><use class="dark" href="#moon"/></svg>
+        <select id="homeTheme" data-i18n-aria-label="set.theme">
+          <option value="system" data-i18n="theme.system"></option>
+          <option value="light" data-i18n="theme.light"></option>
+          <option value="dark" data-i18n="theme.dark"></option>
+        </select>
+      </label>
     </div>
   </header>
-
-  <section class="die" id="die">
-    <canvas id="gl" tabindex="0" data-i18n-aria-label="die.aria"></canvas>
-    <div class="shadow"></div>
-    <div class="die-label"><b id="dlName"></b><span id="dlHint" data-i18n="die.hint"></span></div>
-    <div class="nogl" id="nogl"></div>
-    <a class="orb" id="orb" href="universe.html" data-i18n-aria-label="un.title" data-i18n-title="un.slogan"><canvas id="orbCv" aria-hidden="true"></canvas><span data-i18n="un.title"></span></a>
-  </section>
-
-  <main class="work" id="work">
-    <div class="space-head">
-      <h2 id="spName"></h2>
-      <p id="spTag"></p>
-    </div>
-
-    <section class="card">
-      <h3><span data-i18n="timer.title"></span> <small id="focusToday"></small></h3>
-      <div class="timer">
-        <div class="tdie" id="tdie"><canvas id="tgl" tabindex="0" data-i18n-aria-label="timer.aria"></canvas></div>
-        <div>
-          <div class="t-status" id="tStatus" data-i18n="timer.idle"></div>
-          <div class="t-time" id="tTime">25:00</div>
-          <div class="t-btns">
-            <button class="btn" id="tGo" type="button" data-i18n="timer.start"></button>
-            <button class="btn alt" id="tReset" type="button" data-i18n="timer.reset"></button>
-            <label class="snd"><input type="checkbox" id="snd" checked> <span data-i18n="timer.sound"></span></label>
-            <label class="snd"><input type="checkbox" id="pomo" checked> <span data-i18n="timer.pomo"></span></label>
+  <main>
+    <section id="invitation" class="content">
+      <p class="memory"><svg aria-hidden="true"><use href="#book"/></svg><span data-i18n="home.memory"></span></p>
+      <h1><span data-i18n="home.line1"></span><br><span data-i18n="home.line2"></span><em><span data-i18n="home.key"></span><svg viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" stroke="none" d="M0 13Q96-9 197 8L200 12Q103 2 3 16Z M5 11Q100-6 186 6Q97-1 5 13Z"/></svg></em><span data-i18n="home.end"></span></h1>
+      <p class="intro"><span data-i18n="home.question"></span> <span data-i18n="home.answer"></span></p>
+      <div class="actions">
+        <a href="plan.html" class="primary"><span data-i18n="home.plan"></span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a href="#lesson" class="try"><svg aria-hidden="true"><use href="#play"/></svg><span data-i18n="home.try"></span></a>
+      </div>
+    </section>
+    <section id="lesson" hidden class="content" aria-labelledby="topic">
+      <div class="lesson-head">
+        <a href="#home" class="back"><svg aria-hidden="true"><use href="#arrow"/></svg><span data-i18n="home.back"></span></a>
+        <a href="plan.html#/sample/data" class="outline"><span data-i18n="home.road"></span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="page">
+        <div class="chapter"><span data-i18n="home.chapter"></span><div id="steps"></div></div>
+        <h2 id="topic" tabindex="-1"></h2>
+        <p id="task"></p>
+        <form id="example">
+          <div class="editor">
+            <code>print(<span id="literal"></span><span id="editText" hidden>"<input id="message" maxlength="32" spellcheck="false" autocomplete="off" data-i18n-aria-label="home.text">"</span>)</code>
+            <button type="submit"><svg aria-hidden="true"><use href="#play"/></svg><span data-i18n="home.run"></span></button>
+            <a id="save" download="hello.py" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>hello.py</a>
           </div>
-          <div class="t-chips" id="tChips"></div>
-        </div>
-      </div>
-      <div class="goal-row">
-        <label for="goalIn" data-i18n="goal.label"></label>
-        <input type="number" id="goalIn" min="0" max="600" step="5" inputmode="numeric" placeholder="0">
-        <span data-i18n="unit.min"></span>
-        <span class="hint" data-i18n="goal.hint"></span>
-      </div>
-    </section>
-
-    <section class="card" id="todayCard">
-      <h3 data-i18n="today.title"></h3>
-      <p class="today-sum" id="todaySum"></p>
-      <div class="tl-wrap">
-        <div class="tl" id="tl" role="img" data-i18n-aria-label="tl.aria"></div>
-        <div class="tl-meta">
-          <span><i class="sw study"></i><span data-i18n="tl.study"></span> <b id="tlStudy">0</b> <span data-i18n="unit.min"></span><i class="sw rest gap"></i><span data-i18n="tl.rest"></span> <b id="tlRest">0</b> <span data-i18n="unit.min"></span><span id="tlOverKey" hidden><i class="sw over gap"></i><span id="tlOverTxt"></span></span></span>
-          <span id="tlScale"></span>
-        </div>
-        <p class="tl-note" id="tlNote" hidden></p>
-      </div>
-      <div class="trows" id="trows"></div>
-      <div class="plan-box" id="planBox">
-        <div class="plan-ask">
-          <label for="availIn" data-i18n="plan.avail"></label>
-          <input type="number" id="availIn" min="15" max="600" step="15" value="120" inputmode="numeric">
-          <span data-i18n="unit.min"></span>
-          <button class="btn alt sm" id="planBtn" type="button" data-i18n="plan.btn"></button>
-        </div>
-        <div class="plan-out" id="planOut" aria-live="polite"></div>
-      </div>
-    </section>
-
-    <section class="card" id="askCard">
-      <h3><span data-i18n="ask.title"></span> <small id="askStyle"></small></h3>
-      <p class="ai-line"><span data-i18n="ask.using"></span><span id="aiLine"></span></p>
-      <div class="quick" id="quick"></div>
-      <div class="chat" id="chat" aria-live="polite"></div>
-      <form class="ask-row" id="askForm">
-        <textarea id="q" rows="2" maxlength="1500"></textarea>
-        <button class="btn" id="send" type="submit" data-i18n="ask.send"></button>
-        <button class="btn alt" id="stop" type="button" hidden data-i18n="ask.stop"></button>
-      </form>
-      <div class="ask-opts">
-        <button class="think" id="think" type="button" aria-pressed="true" data-i18n="ask.think"></button>
-        <span id="thinkHint"></span>
-      </div>
-    </section>
-
-    <div class="two">
-      <section class="card">
-        <h3><span data-i18n="todo.title"></span> <small id="todoCount"></small></h3>
-        <ul class="todo-list" id="todos"></ul>
-        <p class="empty" id="todoEmpty" data-i18n="todo.empty"></p>
-        <form class="add-row" id="todoForm">
-          <input type="text" id="todoIn" maxlength="120" autocomplete="off">
-          <button class="btn alt" type="submit" data-i18n="todo.add"></button>
+          <output id="result" for="message" aria-live="polite"></output>
         </form>
-      </section>
-      <section class="card">
-        <h3><span data-i18n="note.title"></span> <small id="saveNote"></small></h3>
-        <textarea id="note" maxlength="20000"></textarea>
-      </section>
-    </div>
+        <div id="reading"></div>
+        <div class="lesson-foot">
+          <a href="plan.html" data-i18n="home.plan"></a>
+          <button class="primary" id="next"><span data-i18n="home.next"></span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        </div>
+      </div>
+    </section>
   </main>
 </div>
-
-<aside id="future" class="future" hidden data-i18n-aria-label="fu.aria">
-  <div class="fu-head">
-    <div><h2 data-i18n="fu.title"></h2><p data-i18n="fu.slogan"></p></div>
-    <div class="fu-hb"><a class="gear fu-plan" href="plan.html" data-i18n="fu.toPlan" data-i18n-title="pl.slogan"></a><a class="gear fu-uni" href="universe.html" data-i18n="fu.toUni" data-i18n-title="un.slogan"></a><button class="gear" id="fuClose" type="button" data-i18n="fu.close"></button></div>
-  </div>
-  <div class="fu-tabs" id="fuTabs"></div>
-  <div class="fu-scene" id="fuScene"></div>
-  <div class="fu-sheet" id="fuBody"></div>
-</aside>
-
-<dialog id="settings" class="settings">
-  <form method="dialog" class="set-head">
-    <h2 data-i18n="set.title"></h2>
-    <button class="btn sm" value="close" data-i18n="set.done"></button>
-  </form>
-  <section class="set-sec">
-    <h3 data-i18n="set.lang"></h3>
-    <div class="langs" id="langPick" role="group" data-i18n-aria-label="set.lang"></div>
-  </section>
-  <section class="set-sec">
-    <h3 data-i18n="set.theme"></h3>
-    <div class="langs" id="themePick" role="group" data-i18n-aria-label="set.theme"></div>
-    <p class="set-note" data-i18n="set.themeNote"></p>
-  </section>
-  <section class="set-sec">
-    <h3 data-i18n="shelf.head"></h3>
-    <p class="set-note" data-i18n="shelf.note"></p>
-    <div class="who" id="whoPick"></div>
-    <div class="set-btns"><button class="btn alt sm" id="mkOpen" type="button" data-i18n="shelf.newLong"></button></div>
-    <details class="set-names">
-      <summary data-i18n="names.summary"></summary>
-      <p class="set-note" data-i18n="names.note"></p>
-      <div class="names" id="nameList"></div>
-      <div class="set-btns"><button class="btn alt sm" id="nameReset" type="button" data-i18n="names.reset"></button></div>
-    </details>
-    <div class="set-btns"><button class="btn sm" id="whoApply" type="button" hidden data-i18n="who.apply"></button></div>
-  </section>
-  <section class="set-sec set-fb">
-    <h3 data-i18n="fb.title"></h3>
-    <p class="set-note" data-i18n="fb.note"></p>
-    <div class="set-btns"><a class="btn alt sm fb-link" id="fbLink" target="_blank" rel="noopener" data-i18n="fb.btn"></a></div>
-    <p class="set-note" id="fbHint" hidden data-i18n="fb.hint"></p>
-  </section>
-  <h3 class="set-h3" data-i18n="ai.head"></h3>
-  <p class="set-intro" data-i18n="ai.intro"></p>
-  <div id="provList" class="prov-list"></div>
-  <details class="set-more">
-    <summary data-i18n="bk.summary"></summary>
-    <p data-i18n="bk.note"></p>
-    <div class="set-btns">
-      <button class="btn alt sm" id="bkOut" type="button" data-i18n="bk.out"></button>
-      <label class="btn alt sm file"><span data-i18n="bk.in"></span><input type="file" id="bkIn" accept="application/json,.json" hidden></label>
-      <button class="btn alt sm" id="clrKeys" type="button" data-i18n="bk.clear"></button>
-    </div>
-  </details>
-</dialog>
-
-<dialog id="maker" class="settings maker">
-  <form method="dialog" class="set-head">
-    <h2 data-i18n="mk.title"></h2>
-    <button class="btn alt sm" value="close" data-i18n="mk.close"></button>
-  </form>
-  <div id="mkForm">
-    <div class="mk-kind" role="radiogroup" data-i18n-aria-label="mk.kindAria">
-      <label><input type="radio" name="mkKind" value="major" checked><span data-i18n="mk.major"></span></label>
-      <label><input type="radio" name="mkKind" value="job"><span data-i18n="mk.job"></span></label>
-    </div>
-    <div id="mkMajor">
-      <label class="mk-row"><span data-i18n="mk.school"></span><input id="mkSchool" maxlength="60" data-i18n-placeholder="mk.schoolPh"></label>
-      <label class="mk-row"><span data-i18n="mk.dept"></span><input id="mkDept" maxlength="60" data-i18n-placeholder="mk.deptPh"></label>
-      <label class="mk-row"><span data-i18n="mk.majorL"></span><input id="mkMajorIn" maxlength="60" data-i18n-placeholder="mk.majorPh"></label>
-      <div class="mk-row"><span data-i18n="mk.iam"></span><div class="mk-opts">
-        <label><input type="radio" name="mkSelf" value="0" checked> <span data-i18n="mk.student"></span></label>
-        <label><input type="radio" name="mkSelf" value="1"> <span data-i18n="mk.self"></span></label>
-      </div></div>
-      <div class="mk-row"><span data-i18n="mk.year"></span><div class="mk-opts" id="mkYears"></div></div>
-      <details class="mk-plan">
-        <summary data-i18n="mk.planSum"></summary>
-        <textarea id="mkPlan" rows="6" maxlength="12000" data-i18n-placeholder="mk.planPh"></textarea>
-      </details>
-    </div>
-    <div id="mkJob" hidden>
-      <label class="mk-row"><span data-i18n="mk.jobL"></span><input id="mkJobIn" maxlength="60" data-i18n-placeholder="mk.jobPh"></label>
-    </div>
-    <label class="mk-row"><span data-i18n="mk.req"></span><textarea id="mkReq" rows="2" maxlength="300" data-i18n-placeholder="mk.reqPh"></textarea></label>
-    <p class="set-note" id="mkNote"></p>
-    <div class="set-btns"><button class="btn sm" id="mkGo" type="button" data-i18n="mk.go"></button><button class="btn alt sm" id="mkStop" type="button" hidden data-i18n="mk.stop"></button></div>
-    <p class="mk-msg" id="mkMsg" aria-live="polite"></p>
-  </div>
-  <div id="mkOut" class="mk-out"></div>
-</dialog>
-
-<script src="vendor/three.min.js"></script>
 <script src="js/i18n.js"></script>
 <script src="locales/en.js"></script>
 <script src="locales/es.js"></script>
@@ -226,16 +123,10 @@
 <script src="locales/zh-TW.js"></script>
 <script src="locales/ja.js"></script>
 <script src="locales/ko.js"></script>
-<script src="js/ai.js"></script>
-<script src="js/ai-setup.js"></script>
-<script src="js/profiles.js"></script>
-<script src="js/app.js"></script>
-<script src="js/settings.js"></script>
-<script src="js/maker.js"></script>
 <script src="js/goalmath.js"></script>
-<script src="js/countdown.js"></script>
+<script src="js/plan-data.js"></script>
+<script src="js/plan-guide.js"></script>
 <script src="js/dodeca.js"></script>
-<script src="js/future.js"></script>
-<script src="js/orb.js"></script>
+<script src="js/home.js"></script>
 </body>
 </html>
