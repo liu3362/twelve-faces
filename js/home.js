@@ -62,12 +62,12 @@
     I18N.setLang(lang.value);
     location.reload();
   });
-  appearance.value = Theme.get();
+  function syncAppearance() { appearance.value = Theme.get(); }
+  syncAppearance();
+  Theme.onChange(syncAppearance);
   appearance.addEventListener('change', function () { Theme.set(appearance.value); });
-  document.getElementById('theme').addEventListener('click', function () {
-    Theme.set(Theme.isDark() ? 'light' : 'dark');
-  });
-  settings.addEventListener('toggle', function () { appearance.value = Theme.get(); });
+  document.getElementById('theme').addEventListener('click', Theme.toggle);
+  settings.addEventListener('toggle', syncAppearance);
   function dismiss(event) { if (!settings.contains(event.target)) settings.open = false; }
   document.addEventListener('click', dismiss);
   document.addEventListener('focusin', dismiss);

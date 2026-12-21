@@ -2,6 +2,7 @@
  *
  *   Theme.get()         'system' | 'light' | 'dark'   what the person chose
  *   Theme.set(v)        choose and remember it (localStorage 'tf-theme')
+ *   Theme.toggle()      switch from the visible scheme to the other one
  *   Theme.scheme()      'light' | 'dark'              what is showing right now
  *   Theme.isDark()      scheme() === 'dark'
  *   Theme.onChange(fn)  fn(scheme) whenever the scheme that is showing changes: a new choice, or the system
@@ -55,14 +56,16 @@
   }
   global.addEventListener('storage', function (e) { if (e.key === KEY) { choice = read(); apply(); } });
 
+  function set(v) {
+    choice = v === 'light' || v === 'dark' ? v : 'system';
+    try { if (choice === 'system') global.localStorage.removeItem(KEY); else global.localStorage.setItem(KEY, choice); } catch (e) { /* private mode: it still applies for this visit */ }
+    apply();
+  }
+
   global.Theme = {
     get: function () { return choice; },
-    set: function (v) {
-      v = v === 'light' || v === 'dark' ? v : 'system';
-      choice = v;
-      try { if (v === 'system') global.localStorage.removeItem(KEY); else global.localStorage.setItem(KEY, v); } catch (e) { /* private mode: it still applies for this visit */ }
-      apply();
-    },
+    set: set,
+    toggle: function () { set(scheme() === 'dark' ? 'light' : 'dark'); },
     scheme: function () { return scheme(); },
     isDark: function () { return scheme() === 'dark'; },
     onChange: function (fn) {

@@ -114,7 +114,6 @@ body.v-plan .pl-top::before { display: none; }
 .pl-crumb { gap: 6px; min-width: 0; padding: 0 14px; color: var(--muted); }
 .pl-crumb:empty { display: none; }
 .pl-theme { margin-left: auto; flex: none; background: var(--glass); backdrop-filter: blur(12px) saturate(1.2); -webkit-backdrop-filter: blur(12px) saturate(1.2); }
-.pl-menu .chosen { margin-left: auto; flex: none; color: var(--accent-ink); }
 .pl-crumb { overflow: hidden; }                                   /* a long plan or stage name must not push the page wider than the screen */
 .pl-crumb a { text-decoration: none; white-space: nowrap; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pl-crumb a:first-child, .pl-crumb .sep { flex: none; }
@@ -322,8 +321,6 @@ body.v-plan .pl-top::before { display: none; }
 /* night: every rule above that names a colour has a twin here (the twins are the more specific, so they always win) */
 :root[data-scheme="dark"] .pr-sky0 { stop-color: hsl(var(--h) 34% 6%); } :root[data-scheme="dark"] .pr-sky1 { stop-color: hsl(var(--h) 38% 22%); }
 :root[data-scheme="dark"] .pr-gnd0 { stop-color: hsl(var(--h) 28% 15%); } :root[data-scheme="dark"] .pr-gnd1 { stop-color: hsl(var(--h) 30% 6%); }
-:root[data-scheme="dark"] .pr-glow0 { stop-color: hsl(40 100% 72% / .4); } :root[data-scheme="dark"] .pr-glow1 { stop-color: hsl(40 100% 72% / 0); }
-:root[data-scheme="dark"] .pr-bloom0 { stop-color: hsl(34 100% 66% / .26); } :root[data-scheme="dark"] .pr-bloom1 { stop-color: hsl(34 100% 66% / 0); }
 :root[data-scheme="dark"] .pr-beam0 { stop-color: hsl(44 100% 85% / .2); } :root[data-scheme="dark"] .pr-beam1 { stop-color: hsl(44 100% 85% / 0); }
 :root[data-scheme="dark"] .pr-star { display: inline; }
 :root[data-scheme="dark"] .pr-ray { stroke: hsl(var(--h) 60% 80% / .09); }
@@ -344,6 +341,15 @@ body.v-plan .pl-top::before { display: none; }
 :root[data-scheme="dark"] .pr-tg.done .pr-tx { fill: #fff; }
 :root[data-scheme="dark"] .pr-tg.doing .pr-tx { fill: hsl(var(--h) 60% 8%); stroke: hsl(0 0% 100% / .3); }
 :root[data-scheme="dark"] .pr-coinj { fill: hsl(var(--h) 40% 18%); }
+
+/* On the full road, the wide band of light and the glow behind the goal follow the plan's hue. */
+:root[data-scheme="dark"] .pl-road .pr-sky0 { stop-color: hsl(var(--h) 58% 4.5%); }
+:root[data-scheme="dark"] .pl-road .pr-sky1 { stop-color: hsl(calc(var(--h) + 26) 74% 25%); }
+:root[data-scheme="dark"] .pl-road .pr-glow0 { stop-color: hsl(calc(var(--h) + 14) 100% 74% / .6); }
+:root[data-scheme="dark"] .pl-road .pr-glow1 { stop-color: hsl(calc(var(--h) + 14) 100% 74% / 0); }
+:root[data-scheme="dark"] .pl-road .pr-bloom0 { stop-color: hsl(calc(var(--h) + 24) 100% 68% / .5); }
+:root[data-scheme="dark"] .pl-road .pr-bloom1 { stop-color: hsl(calc(var(--h) + 24) 100% 68% / 0); }
+:root[data-scheme="dark"] .pl-road .pr-horizon { stroke: hsl(calc(var(--h) + 24) 100% 80% / .55); }
 
 /* ================= one plan: the road is the scene, the stages are a panel beside it (below it on a phone) ================= */
 body.v-plan { height: 100vh; height: 100dvh; overflow: hidden; }

@@ -30,7 +30,6 @@
     grip: 'M3 5.500h10M3 10.500h10', dense: 'M3 4h10M3 8h10M3 12h10',
     sun: 'M8 5.300a2.700 2.700 0 1 0 0 5.400 2.700 2.700 0 0 0 0-5.400zM8 1.500v1.500M8 13v1.500M1.500 8H3M13 8h1.500M3.400 3.400l1 1M11.600 11.600l1 1M3.400 12.600l1-1M11.600 4.400l1-1',
     moon: 'M12.800 9.600A5.200 5.200 0 0 1 6.400 3.200a5.200 5.200 0 1 0 6.400 6.400z',
-    screen: 'M2.500 3h11v7.500h-11zM6 13h4M8 10.500V13',
     idea: 'M5.800 11.500h4.400M6.400 13.600h3.200M8 2.200a3.900 3.900 0 0 0-2.300 7c.5.400.8.900.8 1.500h3c0-.600.300-1.100.800-1.500A3.900 3.900 0 0 0 8 2.200z'
   };
   function ic(name, size) {
@@ -103,7 +102,6 @@
       var b = it.href ? el('a') : el('button'); if (!it.href) b.type = 'button'; else { b.href = it.href; b.target = '_blank'; b.rel = 'noopener noreferrer'; }
       b.setAttribute('role', 'menuitem'); if (it.danger) b.className = 'danger';
       if (it.icon) b.appendChild(ic(it.icon, 15)); b.appendChild(document.createTextNode(it.label));
-      if (it.on != null) { b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', it.on ? 'true' : 'false'); if (it.on) { var ck = ic('check', 15); ck.classList.add('chosen'); b.appendChild(ck); } }
       if (it.off) b.disabled = true;
       b.addEventListener('click', function () { closeMenu(); if (it.fn) it.fn(); });
       node.appendChild(b);
@@ -225,20 +223,12 @@
     });
   }
 
-  /* ---------- the background: follow the system, light or dark (a quick menu in the top bar; the same choice lives in the study room's settings) ---------- */
+  /* ---------- quick light/dark switch, as on the homepage ---------- */
   var themeBtn = document.getElementById('plTheme');
-  function paintThemeBtn() { if (!themeBtn) return; themeBtn.textContent = ''; themeBtn.appendChild(ic(global.Theme && Theme.isDark() ? 'moon' : 'sun', 17)); }
+  function paintThemeBtn() { themeBtn.replaceChildren(ic(Theme.isDark() ? 'moon' : 'sun', 17)); }
   if (themeBtn && global.Theme) {
     paintThemeBtn(); Theme.onChange(paintThemeBtn);
-    themeBtn.addEventListener('click', function () {
-      if (openMenu && openMenu.anchor === themeBtn) { closeMenu(); return; }
-      var c = Theme.get(), pick = function (v) { return function () { Theme.set(v); paintThemeBtn(); }; };
-      menu(themeBtn, [
-        { label: t('theme.system'), icon: 'screen', on: c === 'system', fn: pick('system') },
-        { label: t('theme.light'), icon: 'sun', on: c === 'light', fn: pick('light') },
-        { label: t('theme.dark'), icon: 'moon', on: c === 'dark', fn: pick('dark') }
-      ]);
-    });
+    themeBtn.addEventListener('click', Theme.toggle);
   }
 
   /* ---------- small persistent view settings (which phases are folded) ---------- */
