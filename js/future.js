@@ -882,7 +882,7 @@
   document.addEventListener('visibilitychange', function () { if (document.hidden) stopLoop(); else startLoop(); });
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { mwid = {}; if (!panel.hidden && geo) drawDyn(); });   // the web font changes the text widths
   window.openFuture = open;
-  /* a link from the universe page: index.html#future/<goalId> opens that goal's road ("#future/new" opens the form) */
+  /* a link from the universe page: study.html#future/<goalId> opens that goal's road ("#future/new" opens the form) */
   function fromHash() {
     var m = /^#future(?:\/([\w-]+))?$/.exec(location.hash || '');
     if (!m) return;

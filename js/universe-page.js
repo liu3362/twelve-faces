@@ -3,6 +3,11 @@
   'use strict';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  if (new URLSearchParams(location.search).get('from') === 'study') {
+    var backToStudy = document.querySelector('.un-back');
+    backToStudy.href = 'study.html';
+    backToStudy.dataset.i18n = 'un.back';
+  }
   I18N.apply(document);
 
   var canvas = $('unCanvas'), panel = $('unPanel'), bodyEl = $('unBody'), tip = $('unTip');
@@ -142,7 +147,7 @@
     var lk = Dodeca.styleOf(c.id, Dodeca.isLong(c.end - c.start + 1)), lkName = Dodeca.styles[lk][/^zh/i.test(t('lang.html')) ? 'zh' : 'en'];
     f.appendChild(el('p', 'un-meta un-look', t('un.dieLook', { s: lk + ' · ' + lkName })));   // (for choosing a look: says which of the six this die has)
     var acts = el('div', 'un-acts');
-    if (c.kind === 'goal' && c.goalId) { var a = el('a', 'un-btn main', t('un.openRoad')); a.href = 'index.html#future/' + encodeURIComponent(c.goalId); acts.appendChild(a); }
+    if (c.kind === 'goal' && c.goalId) { var a = el('a', 'un-btn main', t('un.openRoad')); a.href = 'study.html#future/' + encodeURIComponent(c.goalId); acts.appendChild(a); }
     else if (!c.sample) {
       var ed = el('button', 'un-btn', t('un.edit')); ed.type = 'button'; ed.addEventListener('click', function () { openForm(UniData.getCustom(c.id)); }); acts.appendChild(ed);
       var del = el('button', 'un-btn danger', t('un.delete')); del.type = 'button';

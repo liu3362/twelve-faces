@@ -140,4 +140,8 @@
 
   function open() { renderLangs(); renderTheme(); renderFeedback(); pick = PROFILES.currentId(); draft = null; renderWho(); dirty(); render(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
   window.openSettings = open;
+  if (location.hash === '#settings') {
+    history.replaceState(null, '', location.pathname + location.search);
+    open();
+  }
 })();

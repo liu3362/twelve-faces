@@ -112,7 +112,7 @@
     }
     function dieLoop(tm) { S.dieRaf = 0; if (S.dead || !die.isConnected) return; if (!document.hidden) paintDie(tm); if (!U.reduced) S.dieRaf = requestAnimationFrame(dieLoop); }
     /* Both the header and the checklist work on the same task object. */
-    var nx = el('div', 'pl-snext'), currentResources = [];
+    var nx = el('div', 'pl-snext'), nextMsg = el('span', 'ai-msg'), currentResources = [];
     nx.tabIndex = -1;
     function jumpTo(box, focus) {
       if (focus) focus.focus({ preventScroll: true });
@@ -133,8 +133,16 @@
         return;
       }
       if (!open) {
-        v.textContent = t(s.tasks.length ? 'pl.nx.allDone' : 'pl.nx.addFirst');
-        if (s.tasks.length) nx.appendChild(btn(t('pl.s.markDone'), 'sm finish', finishStage, 'check'));
+        if (s.tasks.length) {
+          v.textContent = t('pl.nx.allDone');
+          nx.appendChild(btn(t('pl.s.markDone'), 'sm finish', finishStage, 'check'));
+        } else {
+          v.textContent = t('pl.start.choose');
+          var start = el('div', 'pl-next-actions');
+          start.append(aiBtn(t('pl.start.prepare'), 'sm finish', function () { draftAll(nextMsg); }),
+            btn(t('pl.start.manual'), 'sm', function () { jumpTo(tasksSec.box, tasksBody.querySelector('.pl-addrow input')); }, 'plus'));
+          nx.append(start, nextMsg);
+        }
         return;
       }
       v.textContent = open.t;
@@ -196,10 +204,10 @@
       if (isEmpty()) goalRow.appendChild(el('p', 'hint', t('pl.s.draftHint'))), goalRow.style.display = 'block';
       var b = aiBtn(t(isEmpty() ? 'pl.s.draft' : 'pl.s.fill'), isEmpty() ? 'main' : 'ghost', draftAll); goalRow.append(b, goalMsg);
     }
-    function draftAll() {
+    function draftAll(host) {
       var want = { goal: !s.goal.trim(), tasks: !s.tasks.length, res: !s.res.length, practice: !s.practice.length };
       if (!want.goal && !want.tasks && !want.res && !want.practice) { U.toast(t('pl.s.nothingMissing')); return; }
-      runAI(goalMsg, t('pl.s.drafting'), function (sig) { return PlanAI.draft(plan, idx, want, sig); }, function (r) { applyDraft(r); U.toast(t('pl.s.drafted')); });
+      runAI(host || goalMsg, t('pl.s.drafting'), function (sig) { return PlanAI.draft(plan, idx, want, sig); }, function (r) { applyDraft(r); U.toast(t('pl.s.drafted')); });
     }
     function applyDraft(r) {
       var seen = {};
@@ -565,7 +573,7 @@
       logBody.appendChild(f);
       var tm = 0; if (plan.face) { var H = GM.hist(), dd = H[PD.today()]; tm = dd && dd[plan.face] ? dd[plan.face] : 0; }
       if (tm) { var u = el('p', 'pl-small'); u.appendChild(document.createTextNode(t('pl.s.timerToday', { n: U.fmtMin(tm) }) + ' ')); u.appendChild(btn(t('pl.s.use'), 'sm ghost', function () { m.value = Math.round(tm); }, null)); logBody.appendChild(u); }
-      var tl = el('a', 'pl-btn sm ghost'); tl.href = 'index.html'; tl.textContent = t('pl.s.openTimer'); tl.style.marginTop = '8px'; logBody.appendChild(tl);
+      var tl = el('a', 'pl-btn sm ghost'); tl.href = 'study.html'; tl.textContent = t('pl.s.openTimer'); tl.style.marginTop = '8px'; logBody.appendChild(tl);
     }
 
     /* ================= ask ================= */

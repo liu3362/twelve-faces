@@ -80,7 +80,11 @@
 ## 文件说明
 
 ```
-index.html        页面
+index.html        首页，输入目标或进入三个空间
+css/home.css      首页布局与主题
+js/home.js        示例目标、偏好设置、把目标传给规划页
+js/home-art.js    首页交互，逐级点亮阶梯、转动科目十二面体、联动星图中的晶体与轨道
+study.html        书房，包含科目十二面体与专注计时器
 icon.svg          网页图标（线条十二面体）
 css/app.css       样式
 js/i18n.js        多语言：代码里只写 key，运行时按当前语言取文案
@@ -122,7 +126,7 @@ vendor/three.min.js  three.js r128（MIT 许可，见 vendor/three.LICENSE）
 ### 加一种语言
 
 1. 复制 `locales/en.js`，改名为比如 `locales/it.js`，把第一行的 `'en'` 改成 `'it'`，再把每个 key 后面的文案翻译掉（`{name}` 这样的占位符保持不动），科目和年级按当地学制调整。
-2. 在 `index.html` 里最后一个 `locales/…` 那一行后面，加上 `<script src="locales/it.js"></script>`。
+2. 在 `index.html`、`study.html`、`plan.html` 和 `universe.html` 各自最后一个 `locales/…` 那一行后面，加上 `<script src="locales/it.js"></script>`。
 
 设置里的语言选项会自动出现。缺的 key 会退回英文，并在浏览器控制台里提示。
 

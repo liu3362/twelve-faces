@@ -80,7 +80,11 @@ The page itself collects no usage data.
 ## Files
 
 ```
-index.html        the page
+index.html        home page with a goal field and links to the three spaces
+css/home.css      home page layout and themes
+js/home.js        example goals, preferences and handoff to the planner
+js/home-art.js    interactive stairs, subject die and orbiting crystals on the home page
+study.html        the study with the subject die and focus timer
 icon.svg          the tab icon (a line-drawn dodecahedron)
 css/app.css       styles
 js/i18n.js        translations: code only uses keys; text comes from the current language pack
@@ -122,7 +126,7 @@ No build step and nothing to install. Edit a file and reload the page.
 ### Adding a language
 
 1. Copy `locales/en.js` to, say, `locales/it.js`. Change `'en'` on the first line to `'it'` and translate the text after each key (leave placeholders like `{name}` as they are). Adapt subjects and year names to that country’s schools.
-2. In `index.html`, add `<script src="locales/it.js"></script>` after the last `locales/…` line.
+2. Add `<script src="locales/it.js"></script>` after the last `locales/…` line in `index.html`, `study.html`, `plan.html` and `universe.html`.
 
 The new language appears in Settings automatically. Missing keys fall back to English and are reported in the browser console.
 
