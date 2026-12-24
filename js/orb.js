@@ -3,6 +3,7 @@
  * It follows your goals and your study time: when either changes, the ball ripples and the dice inside update. */
 (function () {
   'use strict';
+  if (window.StudyShelf?.active) return;
   var link = document.getElementById('orb'), cv = document.getElementById('orbCv');
   if (!link || !cv || !cv.getContext) return;
   var ball = null, SRC = ['js/universe.js', 'js/universe-data.js'], timer = 0;

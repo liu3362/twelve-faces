@@ -7,6 +7,7 @@
  * Learning, skill and career goals only. Goals are kept on this device (tf-goals). */
 (function () {
   'use strict';
+  if (window.StudyShelf?.active) return;
   var KEY = 'tf-goals', DAY = 86400000, HUES = [215, 5, 155, 35, 275, 185];
   var NS = 'http://www.w3.org/2000/svg';
   var panel = document.getElementById('future'), tabsEl = document.getElementById('fuTabs'),

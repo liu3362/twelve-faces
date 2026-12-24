@@ -5,7 +5,7 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   if (new URLSearchParams(location.search).get('from') === 'study') {
     var backToStudy = document.querySelector('.un-back');
-    backToStudy.href = 'study.html';
+    backToStudy.href = 'study.html?focus=1';
     backToStudy.dataset.i18n = 'un.back';
   }
   I18N.apply(document);

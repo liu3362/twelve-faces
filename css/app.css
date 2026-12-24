@@ -329,22 +329,6 @@
   .who-opt.mine.on { border-style: solid; }
   .who-del { align-self: flex-start; margin-top: 4px; }
   .who-opt small { padding-right: 2px; }
-  .mk-kind { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-  .mk-kind label { position: relative; cursor: pointer; }
-  .mk-kind input { position: absolute; opacity: 0; pointer-events: none; }
-  .mk-kind span { display: block; text-align: center; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-weight: 600; }
-  .mk-kind input:checked + span { border-color: var(--accent); background: var(--soft); }
-  .mk-kind input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .mk-row { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); gap: 8px; align-items: start; margin-bottom: 8px; font-size: 13px; }
-  .mk-row > span { padding-top: 9px; color: var(--muted); }
-  .mk-row input:not([type=radio]):not([type=checkbox]), .mk-row textarea, .mk-plan textarea { min-width: 0; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--panel); color: var(--fg); font: 14px/1.4 var(--f-body); }
-  .mk-row input:not([type=radio]):not([type=checkbox]) { height: 36px; padding: 0 10px; }
-  .mk-opts input { margin: 0 2px 0 0; vertical-align: -1px; }
-  .mk-opts { display: flex; flex-wrap: wrap; gap: 6px 14px; padding-top: 8px; font-size: 14px; }
-  .mk-opts label { white-space: nowrap; cursor: pointer; }
-  .mk-plan { margin: 0 0 10px; }
-  .mk-plan summary { cursor: pointer; font-size: 13px; color: var(--accent); margin-bottom: 6px; }
-  .mk-plan textarea { resize: vertical; }
   .mk-msg { font-size: 13px; color: var(--muted); margin: 8px 0 0; min-height: 1em; }
   .mk-msg.bad { color: hsl(5 70% 48%); }
   .mk-out { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }

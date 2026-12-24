@@ -2,6 +2,7 @@
   'use strict';
 
   I18N.apply(document);
+  if (window.StudyShelf?.active) return;
   var PROF = PROFILES.current();
   var CAP_TXT = t('cap.hours', { n: PROF.dayCap / 60 });
   var SEP = t('sep.list'), SEP_ITEMS = t('sep.items');
@@ -453,12 +454,13 @@
     $('allList').appendChild(b); allBtns.push(b);
   });
   /* bookshelf: every die (the three built-in identities plus ones the AI generated); switching reloads the page */
-  window.switchDie = function (pid) {
-    if (pid === PROF.id) return;
+  window.switchDie = function (pid, destination) {
+    if (pid === PROF.id && !destination) return;
     if ((T.status === 'running' || T.status === 'paused') && T.kind === 'focus') {
       if (!confirm(t('shelf.switchConfirm'))) return;
     }
     closeBreak(); closeFocus(); flushNote();
+    if (destination) { location.assign(destination); return; }
     PROFILES.setProfile(pid);
     setTimeout(function () { location.reload(); }, 60);
   };
@@ -488,6 +490,9 @@
     var dice = PROFILES.all();
     var box = document.createElement('div'); box.className = 'shelf';
     var h = document.createElement('div'); h.className = 'shelf-h'; h.textContent = t('shelf.title'); box.appendChild(h);
+    var library = document.createElement('button'); library.type = 'button'; library.textContent = t('lib.title') + ' →';
+    library.onclick = function () { window.switchDie(null, 'study.html'); };
+    box.appendChild(library);
     dice.forEach(function (d) {
       var b = document.createElement('button'); b.type = 'button'; b.textContent = d.label;
       b.setAttribute('aria-current', d.id === PROF.id ? 'true' : 'false');
@@ -519,6 +524,7 @@
     }
     $('spName').textContent = s.name;
     $('spTag').textContent = t('space.tag', { tag: s.tag });
+    StudyShelf.guide(s, PROF.label);
     $('askStyle').textContent = s.tag;
     $('q').placeholder = s.ask;
     $('todoIn').placeholder = s.todo;
@@ -1095,6 +1101,7 @@
   $('stop').addEventListener('click', function () { if (ctl) ctl.abort(); });
 
   document.addEventListener('keydown', function (e) {
+    if (document.querySelector('dialog[open]')) return;
     if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;
     var i = faceIndex(cur);
     if (e.key === 'ArrowRight') goTo(SUBJECTS[(i + 1) % SUBJECTS.length].key);

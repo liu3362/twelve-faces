@@ -1,0 +1,48 @@
+/* Labels shared by the catalogue, maker and study guide. Course titles belong
+ * to the source directory, including the original English university names. */
+I18N.add('zh', {
+  'lib.selfPlan':'请优先依据以下培养方案中的课程安排自学内容。\n"""{plan}"""\n',
+  'lib.current':'当前书桌', 'lib.new':'＋ 新建十二面体', 'lib.continue':'继续专注 →',
+  'lib.empty':'书桌还是空的，从下方挑一门名校课表直接开始',
+  'lib.title':'名校王牌书架', 'lib.subtitle':'把全球顶尖高校公开培养方案，一键搬进你的书房',
+  'lib.filter':'学科方向', 'lib.categories':PRESET_CATEGORIES.map(item => item.label),
+  'lib.disclaimer':PRESET_DISCLAIMER, 'lib.custom':'没找到你的专业？用 AI 定制 →',
+  'lib.count':'12 门核心课', 'lib.instant':'0 秒直出', 'lib.add':'搬上书桌 →', 'lib.added':'已在书桌 · 去专注 →',
+  'lib.moved':'已把「{name}」搬上书桌', 'lib.opened':'已为你打开「{name}」十二面体',
+  'lib.deskTitle':'{name}（自学者版 · 12 门核心课）', 'lib.storage':'无法保存到本机，请检查浏览器存储权限或剩余空间。',
+  'lib.makerIntro':'把全球名校公开培养方案，搬进你的书房', 'lib.hot':'热门王牌专业 · 一键直出',
+  'lib.or':'或自定义输入', 'lib.schoolPh':'选填，如：清华大学 / MIT', 'lib.dept':'院系 / 项目',
+  'lib.deptPh':'选填，如：姚班 / EECS','lib.required':'必填，如：人工智能',
+  'lib.student':'按学年排完整课表','lib.self':'剔除水课，浓缩 12 门核心课','lib.extra':'粘贴培养方案 / 补充要求（可选）',
+  'lib.direct':'立即搬上书桌 →','lib.generate':'生成十二面体 →','lib.hint':'预置方案 0 秒直出 · 其余由 AI 生成',
+  'lib.ready':'预置精选 · 0 秒直出','lib.pending':'AI 定制 · 约需几十秒','lib.previewSelf':'自学者版 · 12 门核心课',
+  'lib.previewStudent':'在校生版 · 按所选学年生成','lib.previewJob':'工作版 · 12 项核心技能',
+  'lib.books':'经典教材','lib.courses':'公开课索引','lib.order':'学习顺序','lib.die':'拖动旋转，点选课程查看学习指引，方向键切换科目',
+  'lib.placeholder':'待生成','lib.course':'课程 {n}','lib.skill':'技能 {n}','lib.show':'查看学习指引','lib.back':'返回书架',
+  'lib.first':'第 {n} 课','lib.plan':'制定学习规划 →','lib.next':'下一门','lib.guide':'按建议顺序学习，点选课程查看教材和公开课。',
+  'lib.after':'生成后可以预览十二个面，按需调整后放上书架。','lib.source':'院校资料 ↗','lib.book':'教材','lib.class':'公开课',
+  'lib.selfYear':'全专业自学','lib.selfPrompt':'请按先修关系从入门到进阶选择整个专业最重要的 12 门核心课，每面一门，适合自学。不要加入公共通识课。'
+});
+I18N.add('en', {
+  'lib.selfPlan':'Prioritize courses in the supplied syllabus.\n"""{plan}"""\n',
+  'lib.current':'Current desk','lib.new':'+ New dodecahedron','lib.continue':'Continue focus →',
+  'lib.empty':'Choose a programme below to start studying.',
+  'lib.title':'University bookshelf','lib.subtitle':'Bring university curricula from around the world into your study.',
+  'lib.filter':'Subject area','lib.categories':['All {n}','AI & computing','Business & society','Science & engineering','Art & design'],
+  'lib.disclaimer':'Adapted from public curricula for independent study.','lib.custom':'Need a different programme? Create one with AI →',
+  'lib.count':'12 core courses','lib.instant':'Instant','lib.add':'Add to desk →','lib.added':'On your desk · Focus →',
+  'lib.moved':'Added “{name}” to your desk','lib.opened':'Opened “{name}”',
+  'lib.deskTitle':'{name} (Self-study · 12 core courses)','lib.storage':'Unable to save. Check browser storage permissions and available space.',
+  'lib.makerIntro':'Bring university curricula into your study','lib.hot':'Featured programmes · Instant',
+  'lib.or':'or customize','lib.schoolPh':'Optional, e.g. MIT','lib.dept':'Department / Programme',
+  'lib.deptPh':'Optional, e.g. EECS','lib.required':'Required, e.g. Computer science',
+  'lib.student':'Build a schedule by year','lib.self':'Focus on 12 core courses','lib.extra':'Paste a syllabus or add preferences (optional)',
+  'lib.direct':'Add to desk →','lib.generate':'Generate →','lib.hint':'Presets are instant. AI handles custom requests.',
+  'lib.ready':'Featured · Instant','lib.pending':'AI · May take a minute','lib.previewSelf':'Self-study · 12 core courses',
+  'lib.previewStudent':'Student · One per selected year','lib.previewJob':'Work · 12 core skills',
+  'lib.books':'Textbooks','lib.courses':'Open courses','lib.order':'Study order','lib.die':'Drag to rotate, select a course for its guide, or use arrow keys',
+  'lib.placeholder':'Preview','lib.course':'Course {n}','lib.skill':'Skill {n}','lib.show':'Course guide','lib.back':'Bookshelf',
+  'lib.first':'Course {n}','lib.plan':'Plan my learning →','lib.next':'Next course','lib.guide':'Select a course to see its textbook and open course search.',
+  'lib.after':'Generate a set to preview and edit the twelve faces before saving.','lib.source':'University materials ↗','lib.book':'Textbook','lib.class':'Open course',
+  'lib.selfYear':'Independent study','lib.selfPrompt':'Select the twelve most important core courses across the programme in prerequisite order, one per face. Focus on self-study and omit general education.'
+});

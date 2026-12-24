@@ -573,7 +573,7 @@
       logBody.appendChild(f);
       var tm = 0; if (plan.face) { var H = GM.hist(), dd = H[PD.today()]; tm = dd && dd[plan.face] ? dd[plan.face] : 0; }
       if (tm) { var u = el('p', 'pl-small'); u.appendChild(document.createTextNode(t('pl.s.timerToday', { n: U.fmtMin(tm) }) + ' ')); u.appendChild(btn(t('pl.s.use'), 'sm ghost', function () { m.value = Math.round(tm); }, null)); logBody.appendChild(u); }
-      var tl = el('a', 'pl-btn sm ghost'); tl.href = 'study.html'; tl.textContent = t('pl.s.openTimer'); tl.style.marginTop = '8px'; logBody.appendChild(tl);
+      var tl = el('a', 'pl-btn sm ghost'); tl.href = 'study.html?focus=1'; tl.textContent = t('pl.s.openTimer'); tl.style.marginTop = '8px'; logBody.appendChild(tl);
     }
 
     /* ================= ask ================= */

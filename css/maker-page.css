@@ -1,0 +1,131 @@
+#maker {
+  width:min(934px,calc(100vw - 32px)); max-width:none; max-height:calc(100dvh - 28px);
+  margin:auto; padding:0; border:1px solid var(--edge); border-radius:17px;
+  box-sizing:border-box; background:var(--paper); box-shadow:0 22px 70px #17314627,0 6px 18px #192b4210;
+  font:500 14px/1.45 var(--f-body); scrollbar-width:thin; overscroll-behavior:contain;
+}
+#maker::backdrop, #mkGuide::backdrop { background:#14273942; backdrop-filter:blur(6px) }
+#maker :is(h2,h3,p) { margin:0 }
+#maker :is(button:not(.btn), input:not(.mk-title,.mk-face *), textarea), #mkGuideBody button {
+  margin:0; padding:0; border:0; background:none; color:inherit; font:inherit;
+}
+#maker button, #maker summary, #mkGuideBody button { cursor:pointer }
+#maker button:disabled { cursor:default; opacity:.64 }
+#maker .mk-close { position:absolute; z-index:1; right:9px; top:9px; margin:0 }
+#maker .mk-close button { width:32px; height:32px; display:grid; place-items:center; border-radius:50%; color:var(--sub) }
+.mk-close svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round }
+#maker .mk-close button:hover { background:var(--shade); color:var(--ink) }
+.mk-layout { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr) }
+#mkForm { padding:24px 25px; min-width:0 }
+#mkTitle { font-size:23px; font-weight:760; line-height:1.3 }
+#maker #mkSubtitle { font-size:13.5px; margin-top:5px; color:var(--sub) }
+.mk-kind, .mk-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.mk-kind { background:var(--shade); padding:4px; border-radius:10px; margin:17px 0; gap:4px }
+:is(.mk-kind,.mk-roles) label { position:relative; cursor:pointer }
+:is(.mk-kind,.mk-roles) input { position:absolute; width:1px; height:1px; opacity:0 }
+:is(.mk-kind,.mk-roles) input:focus-visible + span { outline:2px solid var(--green); outline-offset:2px }
+.mk-kind span { display:block; padding:6px; text-align:center; color:var(--sub); border-radius:7px; font-size:13px }
+.mk-kind input:checked + span { background:var(--paper); color:var(--green); font-weight:700; box-shadow:0 2px 5px #10253916 }
+#mkFeatured h3 { font-size:13.5px }
+#presets { margin-top:8px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px }
+#presets button, .mk-roles span {
+  position:relative; border-radius:8px; text-align:left; font-weight:650; font-size:13px;
+  box-shadow:0 1px 3px #142d4504; transition:border-color .2s,background .2s;
+}
+#maker #presets button, #maker .mk-roles span { border:1px solid var(--edge); padding:7px 10px; font-size:13px; font-weight:650 }
+#maker #presets button { min-height:52px; line-height:1.35; text-wrap:balance; word-break:keep-all }
+#maker #presets button[aria-pressed=true], #maker .mk-roles input:checked+span {
+  background:var(--active); border-color:var(--green); padding-right:29px;
+}
+#presets button[aria-pressed=true]::after,.mk-roles input:checked+span::after {
+  content:""; position:absolute; right:9px; top:calc(50% - 7px); width:14px; height:14px; border-radius:50%;
+  background:var(--button) center/78% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6l3 3 5-6' stroke='white' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
+}
+#maker #presets button:hover, #maker .mk-roles label:hover span, #maker .mk-tools button:hover { border-color:var(--green) }
+#maker .mk-divider { display:flex; align-items:center; gap:1em; font-size:12px; margin:17px 0 12px; color:var(--faint) }
+.mk-divider::before, .mk-divider::after { content:""; height:1px; flex:1; background:var(--edge) }
+.mk-inputs label { display:block; min-width:0; font-size:13px; font-weight:620 }
+#maker .mk-inputs input:not([type]), #maker .mk-inputs textarea {
+  display:block; border:1px solid var(--edge); font-size:13px; font-weight:450;
+  width:100%; margin-top:4px; border-radius:8px; padding:8px 10px; outline:none; resize:vertical; background:var(--paper);
+}
+#maker .mk-inputs :is(input:not([type]),textarea):focus { border-color:var(--green); box-shadow:0 0 0 3px #18856514 }
+#maker :is(input,textarea)::placeholder { color:var(--faint); opacity:.88 }
+#mkMajor>label, .mk-roles, #mkExtra label, #mkYearRow { margin-top:11px }
+#maker .mk-roles span { display:block; padding:11px 10px; height:100% }
+.mk-roles small { display:block; margin-top:2px; font-size:11.5px; color:var(--sub); font-weight:500 }
+.mk-roles input:checked+span::after { top:13px }
+#mkYearRow, #mkYears, .mk-actions { display:flex; align-items:center; gap:10px 15px; flex-wrap:wrap }
+#mkYears input { vertical-align:-1px; accent-color:var(--button) }
+#mkYears label { cursor:pointer }
+#mkExtra { margin:16px 0 19px }
+#mkExtra summary { width:fit-content; max-width:100%; font-size:13px; font-weight:600 }
+#mkExtra summary::marker { color:var(--sub) }
+#maker #mkGo { background:var(--button); padding:10px 16px; border-radius:8px; color:white; font-size:14px; font-weight:650 }
+#maker #mkGo:not(:disabled):hover { background:#107653 }
+#mkNote { color:var(--sub); font-size:12px; flex:1; min-width:140px }
+#mkMsg:empty, #mkOut:empty { display:none }
+#maker #mkMsg:not(:empty) { margin-top:8px }
+#maker #mkOut { margin:0; padding:18px 24px; border-top:1px solid var(--edge) }
+.mk-preview {
+  position:relative; min-width:0; padding:55px 15px 68px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  border-left:1px solid var(--edge); text-align:center; background:radial-gradient(var(--dot) .8px,transparent 1px) center/13px 13px,var(--mist);
+}
+#mkBadge {
+  display:flex; align-items:center; gap:9px; font-size:13px; background:color-mix(in srgb,var(--paper) 74%,transparent);
+  border-radius:99px; padding:6px 14px; font-weight:650; color:var(--green); box-shadow:0 3px 10px #253f511a,inset 0 0 0 1px #6a90981a;
+}
+#mkBadge::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; box-shadow:0 0 0 3px color-mix(in srgb,currentColor 16%,transparent) }
+#mkBadge.custom { color:#2161b8 }
+[data-scheme=dark] #mkBadge.custom { color:#88c7ff }
+.mk-model { width:min(284px,95%); aspect-ratio:1; margin:33px 0 43px; position:relative }
+.mk-model::before { content:""; position:absolute; bottom:-7%; left:12%; width:76%; height:11%; background:radial-gradient(ellipse,#2f476e38,transparent 70%); filter:blur(6px) }
+#mkDie { width:100%; height:100%; position:relative; display:block; cursor:grab; touch-action:none; border-radius:20%; user-select:none }
+#mkDie:active { cursor:grabbing }
+.mk-caption { max-width:100% }
+#mkName { font-size:19px; font-weight:740; text-wrap:balance; line-height:1.4; word-break:keep-all }
+#maker #mkInfo { font-size:13px; margin-top:5px; color:var(--sub) }
+.mk-tools { margin-top:15px; display:flex; gap:7px; flex-wrap:wrap; justify-content:center }
+#maker .mk-tools button { border-radius:100px; background:var(--paper); border:1px solid var(--edge); font-size:12px; font-weight:550; padding:2px 9px }
+.mk-preview>small { position:absolute; bottom:22px; width:100%; padding-inline:15px; color:var(--faint); font-size:11.5px }
+#mkGuide { overscroll-behavior:contain; background:var(--paper); border-color:var(--edge); border-radius:16px }
+#mkGuideBody { display:grid; gap:8px; font-size:14px; overflow-wrap:anywhere }
+#mkGuideBody p { margin:0 0 8px; color:var(--sub) }
+#mkGuideBody b { margin-top:7px }
+#mkGuideBody :is(a,button) { display:block; text-align:left; background:var(--shade); color:var(--ink); border-radius:9px; padding:10px 12px; text-decoration:none }
+#mkGuideBody :is(a,button):hover { color:var(--green); background:var(--active) }
+@media (min-width:761px) and (max-height:710px) {
+  #mkForm { padding-block:17px }
+  .mk-kind { margin:11px 0 }
+  #maker .mk-divider { margin:12px 0 9px }
+  #mkExtra { margin:12px 0 14px }
+  .mk-model { width:min(253px,92%); margin:24px 0 32px }
+}
+@media (max-width:860px) {
+  #mkForm { padding:18px 15px }
+  #maker #presets button { font-size:12px; padding-left:7px }
+  .mk-roles small { font-size:11px }
+}
+@media (max-width:760px) {
+  #maker { width:min(540px,calc(100vw - 20px)); max-height:calc(100dvh - 20px) }
+  .mk-layout { grid-template-columns:minmax(0,1fr) }
+  #mkTitle { font-size:20px; padding-right:35px }
+  .mk-preview { border:0; border-top:1px solid var(--edge); padding:32px 12px 59px }
+  .mk-model { width:min(238px,86%); margin:18px 0 28px }
+  #maker #mkOut { padding:16px 12px }
+  #presets,.mk-pair { gap:8px }
+  #maker .mk-inputs input:not([type]), #maker .mk-inputs textarea { font-size:16px; padding:6px 8px }
+  #maker .mk-inputs input::placeholder { font-size:12px }
+  #mkNote { font-size:11px }
+  #maker #mkGo { padding-inline:12px }
+}
+@media (max-width:510px) {
+  #presets { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #maker #presets button { min-height:48px }
+  .mk-kind { margin:13px 0 }
+  .mk-actions { gap:9px }
+  #maker .mk-roles span { padding:9px 7px; font-size:12px }
+  #maker .mk-roles input:checked+span { padding-right:18px }
+  .mk-roles input:checked+span::after { width:12px; height:12px; right:5px; top:11px }
+  .mk-roles small { margin-right:-9px; text-wrap:balance }
+}

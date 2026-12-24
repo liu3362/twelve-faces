@@ -9,7 +9,7 @@
   var reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   if (new URLSearchParams(location.search).get('from') === 'study') {
     var backToStudy = document.querySelector('.pl-back');
-    backToStudy.href = 'study.html';
+    backToStudy.href = 'study.html?focus=1';
     backToStudy.dataset.i18n = 'pl.back';
   }
   I18N.apply(document);

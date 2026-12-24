@@ -7,7 +7,9 @@
 <script>
   // Keep bookmarks to the study's goal editor and individual roads working.
   function followStudyLink() {
-    if (/^#(future(?:\/|$)|study$|settings$)/.test(location.hash)) location.replace('study.html' + location.search + location.hash);
+    if (new URLSearchParams(location.search).get('preset') || /^#(future(?:\/|$)|study$|settings$)/.test(location.hash)) {
+      location.replace('study.html' + location.search + location.hash);
+    }
   }
   followStudyLink();
   window.addEventListener('hashchange', followStudyLink);

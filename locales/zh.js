@@ -15,7 +15,7 @@ I18N.add('zh', {
   "home.back": "← 首页",
   "home.enter": "直接进入规划",
   "home.settings": "AI 与更多设置",
-  "home.title": "离校后，你的外部大纲与课表",
+  "home.title": "出校园后，你的外部大纲与课表",
   "home.sub": "全程一眼看尽，再一步一步走实",
   "home.ask": "想学什么？",
   "home.placeholder": "想学什么？如：转行数据科学 / 半年雅思7分 / 零基础自学滑雪…",

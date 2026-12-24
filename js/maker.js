@@ -15,37 +15,36 @@
   });
   function years() { return Array.prototype.map.call($('mkYears').querySelectorAll('input:checked'), function (c) { return c.value; }); }
 
-  function note() {
-    var n = kind() === 'major' ? years().length : 1;
-    $('mkNote').textContent = kind() === 'major'
-      ? t('mk.noteMajor', { n: n })
-      : t('mk.noteJob');
-  }
-  dlg.addEventListener('change', function (e) {
-    if (e.target.name === 'mkKind') { $('mkMajor').hidden = kind() !== 'major'; $('mkJob').hidden = kind() !== 'job'; }
-    note();
-  });
-
   /* ---------- 给 AI 的要求 ---------- */
   function majorPrompt(m, year) {
     var p = t('mk.pHead', { major: m.major, school: m.school || t('mk.schoolNone'), dept: m.dept || t('mk.deptNone'), year: year,
       who: t(m.self ? 'mk.whoSelf' : 'mk.whoStudent'), req: m.req || t('none') });
-    p += m.plan ? t('mk.pPlan', { plan: m.plan.slice(0, 8000), year: year })
-                : t('mk.pNoPlan', { year: year, selfExtra: m.self ? t('mk.pSelfExtra') : '' });
+    if (m.self) {
+      if (m.plan) p += t('lib.selfPlan', { plan: m.plan.slice(0, 8000) });
+      p += t('lib.selfPrompt') + '\n';
+    } else {
+      p += m.plan ? t('mk.pPlan', { plan: m.plan.slice(0, 8000), year: year })
+                  : t('mk.pNoPlan', { year: year, selfExtra: '' });
+    }
     return p + t('mk.format');
   }
   function jobPrompt(j) { return t('mk.pJob', { job: j.job, req: j.req || t('none') }) + t('mk.format'); }
 
   /* ---------- 生成 ---------- */
   function msg(t, bad) { var m = $('mkMsg'); m.textContent = t || ''; m.className = 'mk-msg' + (bad ? ' bad' : ''); }
-  function busy(b) { $('mkGo').disabled = b; $('mkStop').hidden = !b; }
+  function busy(b) {
+    $('mkGo').disabled = b; $('mkStop').hidden = !b;
+    $('mkForm').querySelectorAll('input,textarea,#presets button').forEach(function (field) { field.disabled = b; });
+  }
   function go() {
+    var preset = PresetMaker.refresh();
+    if (preset) { StudyShelf.open(preset); return; }
     var jobs = [];
     if (kind() === 'major') {
       var m = { school: $('mkSchool').value.trim(), dept: $('mkDept').value.trim(), major: $('mkMajorIn').value.trim(),
         self: (dlg.querySelector('input[name="mkSelf"]:checked') || {}).value === '1', plan: $('mkPlan').value.trim(), req: $('mkReq').value.trim() };
       if (!m.major) { msg(t('mk.needMajor'), true); $('mkMajorIn').focus(); return; }
-      var ys = years();
+      var ys = m.self ? [t('lib.selfYear')] : years();
       if (!ys.length) { msg(t('mk.needYear'), true); return; }
       ys.forEach(function (y) {
         jobs.push({
@@ -103,6 +102,7 @@
     busy(false); ctl = null;
     var ok = results.filter(function (r) { return r.set; }).length;
     msg(ok ? t('mk.done') : '');
+    if (dlg.open && results.length) $('mkOut').scrollIntoView({ block:'nearest' });
   }
 
   /* ---------- 预览：每个十二面体一张卡片，名字可改 ---------- */
@@ -175,5 +175,13 @@
   $('mkGo').addEventListener('click', go);
   $('mkStop').addEventListener('click', function () { if (ctl) ctl.abort(); msg(t('mk.stopped')); });
   dlg.addEventListener('close', function () { if (ctl) ctl.abort(); });
-  window.openMaker = function () { note(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); };
+  window.openMaker = function (options) {
+    var custom = !!(options && options.custom);
+    if (!ctl && (!results.length || custom || results.every(function (r) { return r.saved; }))) {
+      results = []; renderOut(); msg(''); PresetMaker.reset(custom);
+    } else PresetMaker.refresh();
+    dlg.showModal();
+    dlg.scrollTop = 0;
+    if (custom) $('mkSchool').focus();
+  };
 })();

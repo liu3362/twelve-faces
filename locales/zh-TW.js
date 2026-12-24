@@ -19,7 +19,7 @@ I18N.add('zh-TW', {
   "home.back": "← 首頁",
   "home.enter": "直接進入規劃",
   "home.settings": "AI 與更多設定",
-  "home.title": "離校後，你的學習大綱與課表",
+  "home.title": "出校園後，你的學習大綱與課表",
   "home.sub": "一眼看清全程，再一步一步走踏實",
   "home.ask": "想學什麼？",
   "home.placeholder": "想學什麼？例如轉職資料科學、半年雅思 7 分、從零學滑雪…",
