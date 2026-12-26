@@ -2,12 +2,12 @@
  * 一个学年一个十二面体。生成结果存在本机，以后打开不再花 token。 */
 (function () {
   'use strict';
-  var dlg = document.getElementById('maker');
+  var maker = document.getElementById('maker');
   var YEARS = t('mk.years');
   var ctl = null, results = [];
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function kind() { var r = dlg.querySelector('input[name="mkKind"]:checked'); return r ? r.value : 'major'; }
+  function kind() { var r = maker.querySelector('input[name="mkKind"]:checked'); return r ? r.value : 'major'; }
 
   YEARS.forEach(function (y, i) {
     var l = el('label'); var c = el('input'); c.type = 'checkbox'; c.value = y; c.checked = i === 0;
@@ -28,21 +28,25 @@
     }
     return p + t('mk.format');
   }
-  function jobPrompt(j) { return t('mk.pJob', { job: j.job, req: j.req || t('none') }) + t('mk.format'); }
+  function jobPrompt(j) {
+    return t('mk.pJob', { job: j.job, req: j.req || t('none') }) +
+      t(j.track === 'starter' ? 'job.starterPrompt' : 'job.proPrompt') + '\n' +
+      (j.jd ? t('job.jdPrompt',{jd:j.jd}) : '') + t('mk.format');
+  }
 
   /* ---------- 生成 ---------- */
   function msg(t, bad) { var m = $('mkMsg'); m.textContent = t || ''; m.className = 'mk-msg' + (bad ? ' bad' : ''); }
   function busy(b) {
     $('mkGo').disabled = b; $('mkStop').hidden = !b;
-    $('mkForm').querySelectorAll('input,textarea,#presets button').forEach(function (field) { field.disabled = b; });
+    $('mkForm').querySelectorAll('input,textarea,#mkFeatured button').forEach(function (field) { field.disabled = b; });
   }
   function go() {
     var preset = PresetMaker.refresh();
-    if (preset) { StudyShelf.open(preset); return; }
+    if (preset) { StudyShelf.open(preset, undefined, PresetMaker.track()); return; }
     var jobs = [];
     if (kind() === 'major') {
       var m = { school: $('mkSchool').value.trim(), dept: $('mkDept').value.trim(), major: $('mkMajorIn').value.trim(),
-        self: (dlg.querySelector('input[name="mkSelf"]:checked') || {}).value === '1', plan: $('mkPlan').value.trim(), req: $('mkReq').value.trim() };
+        self: (maker.querySelector('input[name="mkSelf"]:checked') || {}).value === '1', plan: $('mkPlan').value.trim(), req: $('mkReq').value.trim() };
       if (!m.major) { msg(t('mk.needMajor'), true); $('mkMajorIn').focus(); return; }
       var ys = m.self ? [t('lib.selfYear')] : years();
       if (!ys.length) { msg(t('mk.needYear'), true); return; }
@@ -54,9 +58,9 @@
         });
       });
     } else {
-      var j = { job: $('mkJobIn').value.trim(), req: $('mkReq').value.trim() };
+      var j = { job: PresetMaker.jobTitle(), req: $('mkReq').value.trim(), jd: $('mkJD').value.trim(), track: PresetMaker.track() };
       if (!j.job) { msg(t('mk.needJob'), true); $('mkJobIn').focus(); return; }
-      jobs.push({ title: j.job, prompt: jobPrompt(j), info: { base: 'work', label: j.job, meta: { kind: 'job', job: j.job, source: 'ai' } } });
+      jobs.push({ title: j.job, prompt: jobPrompt(j), info: { base: 'work', label: j.job, meta: { kind: 'job', job: j.job, track: j.track, source: 'ai' } } });
     }
     results = []; renderOut();
     ctl = new AbortController(); busy(true);
@@ -102,7 +106,7 @@
     busy(false); ctl = null;
     var ok = results.filter(function (r) { return r.set; }).length;
     msg(ok ? t('mk.done') : '');
-    if (dlg.open && results.length) $('mkOut').scrollIntoView({ block:'nearest' });
+    if (!maker.hidden && results.length) $('mkOut').scrollIntoView({ block:'nearest' });
   }
 
   /* ---------- 预览：每个十二面体一张卡片，名字可改 ---------- */
@@ -121,7 +125,7 @@
         }
         if (r.setup && !r.pending) {
           var s = el('button', 'btn alt sm', t('mk.setupAI')); s.type = 'button';
-          s.addEventListener('click', function () { dlg.close(); window.openSettings(); });
+          s.addEventListener('click', function () { window.openSettings(); });
           card.appendChild(s);
         }
         out.appendChild(card); return;
@@ -147,7 +151,7 @@
       var row = el('div', 'set-btns');
       if (r.saved) {
         var use = el('button', 'btn sm', t('mk.use')); use.type = 'button';
-        use.addEventListener('click', function () { dlg.close(); window.switchDie(set.id); });
+        use.addEventListener('click', function () { window.switchDie(set.id); });
         row.appendChild(use);
         row.appendChild(el('span', 'mk-ok', t('mk.saved')));
       } else {
@@ -174,14 +178,13 @@
 
   $('mkGo').addEventListener('click', go);
   $('mkStop').addEventListener('click', function () { if (ctl) ctl.abort(); msg(t('mk.stopped')); });
-  dlg.addEventListener('close', function () { if (ctl) ctl.abort(); });
-  window.openMaker = function (options) {
-    var custom = !!(options && options.custom);
-    if (!ctl && (!results.length || custom || results.every(function (r) { return r.saved; }))) {
-      results = []; renderOut(); msg(''); PresetMaker.reset(custom);
-    } else PresetMaker.refresh();
-    dlg.showModal();
-    dlg.scrollTop = 0;
-    if (custom) $('mkSchool').focus();
+  window.openMaker = function () {
+    if (!maker.hidden) {
+      $(kind() === 'job' ? 'mkJobIn' : 'mkSchool').focus();
+      return;
+    }
+    // Leaving a running focus session needs the same confirmation as switching dice.
+    if (StudyShelf.active) location.assign($('lib-new').href);
+    else window.switchDie(null, $('lib-new').href);
   };
 })();

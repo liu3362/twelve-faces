@@ -32,13 +32,64 @@
   });
   function nameMax() { return Number(t('limit.name')) || 6; }
 
-  var KEY = 'tf-profile', SETS = 'tf-sets';
+  var KEY = 'tf-profile', SETS = 'tf-sets', DESK = 'tf-desk:';
   /* dice the AI generated (by major and year, or by job), kept on this device */
   function sets() { try { var o = JSON.parse(localStorage.getItem(SETS) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
   function saveSets(o) { try { localStorage.setItem(SETS, JSON.stringify(o)); } catch (e) {} }
   function get(pid) { return P[pid] || sets()[pid] || null; }
   function id() { try { var v = localStorage.getItem(KEY); if (get(v)) return v; } catch (e) {} return 'school'; }
   function names(pid) { try { return JSON.parse(localStorage.getItem('tf-names-' + pid) || '{}') || {}; } catch (e) { return {}; } }
+
+  // The timer has one active profile. Each shelf keeps its own return point.
+  function deskKind(profile) {
+    var base = profile && (profile.base || profile.id);
+    return base === 'work' ? 'job' : base === 'college' ? 'major' : null;
+  }
+  function lastDesk(kind, dice) {
+    var choices = (dice || all()).filter(function (p) { return deskKind(p) === kind; });
+    var active, saved;
+    try {
+      active = localStorage.getItem(KEY);
+      saved = localStorage.getItem(DESK + kind);
+    } catch (e) {}
+    // Older installations only have a global profile and per-die bookmarks.
+    return choices.find(function (p) { return p.id === active; }) ||
+      choices.find(function (p) { return p.id === saved; }) ||
+      choices.reverse().find(lastFace);
+  }
+  function setProfile(pid) {
+    var stored = sets(), next = P[pid] || stored[pid];
+    if (!next) return;
+    try {
+      var oldId = localStorage.getItem(KEY);
+      var oldKind = deskKind(P[oldId] || stored[oldId]), kind = deskKind(next);
+      localStorage.setItem(KEY, pid);
+      if (oldKind && oldKind !== kind) localStorage.setItem(DESK + oldKind, oldId);
+      if (kind) localStorage.setItem(DESK + kind, pid);
+    } catch (e) {}
+  }
+
+  // The old shared bookmark still works, including for links from other pages.
+  function lastFace(profile) {
+    try {
+      var last = localStorage.getItem('ds-last');
+      var saved = localStorage.getItem('ds-last:' + profile.id);
+      return profile.faces.find(function (face) { return face.key === last; }) ||
+        profile.faces.find(function (face) { return face.key === saved; });
+    } catch (e) { return null; }
+  }
+  function rememberFace(pid, key) {
+    try {
+      // Carry over an older installation's single bookmark before replacing it.
+      var previous = localStorage.getItem('ds-last');
+      if (previous && !localStorage.getItem('ds-last:' + pid)) {
+        var face = findFace(previous);
+        if (face && face.dieId !== pid) localStorage.setItem('ds-last:' + face.dieId, previous);
+      }
+      localStorage.setItem('ds-last', key);
+      localStorage.setItem('ds-last:' + pid, key);
+    } catch (e) {}
+  }
 
   /* teaching rules for a generated die: the college or work rules, plus what this die is about */
   function commonOf(p) {
@@ -118,8 +169,13 @@
   }
   function addSet(set) { var o = sets(); o[set.id] = set; saveSets(o); return set.id; }
   function removeSet(sid) {
-    var o = sets(); delete o[sid]; saveSets(o);
-    try { localStorage.removeItem('tf-names-' + sid); if (localStorage.getItem(KEY) === sid) localStorage.setItem(KEY, 'school'); } catch (e) {}
+    var o = sets(), kind = deskKind(o[sid]); delete o[sid]; saveSets(o);
+    try {
+      localStorage.removeItem('tf-names-' + sid);
+      localStorage.removeItem('ds-last:' + sid);
+      if (kind && localStorage.getItem(DESK + kind) === sid) localStorage.removeItem(DESK + kind);
+      if (localStorage.getItem(KEY) === sid) localStorage.setItem(KEY, 'school');
+    } catch (e) {}
   }
   function all() {
     var o = sets();
@@ -143,10 +199,10 @@
     list: [P.school, P.college, P.work],
     findFace: findFace, nameMax: nameMax,
     all: all, get: get, build: build, addSet: addSet, removeSet: removeSet,
-    currentId: id,
+    currentId: id, lastDesk: lastDesk, deskKind: deskKind, lastFace: lastFace, rememberFace: rememberFace,
     current: current,
     names: names,
-    setProfile: function (pid) { if (get(pid)) try { localStorage.setItem(KEY, pid); } catch (e) {} },
+    setProfile: setProfile,
     setNames: function (pid, obj) { try { localStorage.setItem('tf-names-' + pid, JSON.stringify(obj || {})); } catch (e) {} }
   };
 })(window);

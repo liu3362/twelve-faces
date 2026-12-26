@@ -4,6 +4,7 @@
   I18N.apply(document);
   if (window.StudyShelf?.active) return;
   var PROF = PROFILES.current();
+  if (PROF.faces[0].skill) PROF.unit = t('job.unit');
   var CAP_TXT = t('cap.hours', { n: PROF.dayCap / 60 });
   var SEP = t('sep.list'), SEP_ITEMS = t('sep.items');
   var COMMON = PROF.common;
@@ -12,7 +13,9 @@
   SUBJECTS.forEach(function (s) { byKey[s.key] = s; });
   function faceIndex(key) { for (var i = 0; i < SUBJECTS.length; i++) if (SUBJECTS[i].key === key) return i; return 0; }
   var START = byKey.math ? 'math' : SUBJECTS[0].key;
-  try { var last = localStorage.getItem('ds-last'); if (last && byKey[last]) START = last; } catch (e) {}
+  var last = PROFILES.lastFace(PROF);
+  if (last) START = last.key;
+  if (StudyShelf.startKey && byKey[StudyShelf.startKey]) START = StudyShelf.startKey;
 
   var TDURS = [5, 10, 15, 20, 25, 30, 40, 45, 50, 60, 90, 120]; // minutes, one per timer face
   var T_START = 4;                                              // 25 minutes
@@ -490,9 +493,11 @@
     var dice = PROFILES.all();
     var box = document.createElement('div'); box.className = 'shelf';
     var h = document.createElement('div'); h.className = 'shelf-h'; h.textContent = t('shelf.title'); box.appendChild(h);
-    var library = document.createElement('button'); library.type = 'button'; library.textContent = t('lib.title') + ' →';
-    library.onclick = function () { window.switchDie(null, 'study.html'); };
-    box.appendChild(library);
+    ['lib', 'job'].forEach(function (kind) {
+      var library = document.createElement('button'); library.type = 'button'; library.textContent = t(kind + '.title') + ' →';
+      library.onclick = function () { window.switchDie(null, kind === 'job' ? 'study.html?kind=job' : 'study.html'); };
+      box.appendChild(library);
+    });
     dice.forEach(function (d) {
       var b = document.createElement('button'); b.type = 'button'; b.textContent = d.label;
       b.setAttribute('aria-current', d.id === PROF.id ? 'true' : 'false');
@@ -525,14 +530,14 @@
     $('spName').textContent = s.name;
     $('spTag').textContent = t('space.tag', { tag: s.tag });
     StudyShelf.guide(s, PROF.label);
-    $('askStyle').textContent = s.tag;
+    $('askStyle').textContent = (s.course || s.skill) && !s.defaultName ? StudyShelf.courseTag(s.skill || s.course) : s.tag;
     $('q').placeholder = s.ask;
     $('todoIn').placeholder = s.todo;
     $('note').placeholder = s.note;
     renderQuick(s); renderChat();
     $('todos').textContent = ''; $('note').value = ''; $('todoCount').textContent = ''; $('focusToday').textContent = ''; $('goalIn').value = '';
     loadSpace(key).then(function () { renderSpace(key); });
-    try { localStorage.setItem('ds-last', key); } catch (e) {}
+    PROFILES.rememberFace(PROF.id, key);
     allBtns.forEach(function (b) { b.setAttribute('aria-current', b.dataset.key === key ? 'true' : 'false'); });
     if (tdie) tdie.refresh();
     tUI();

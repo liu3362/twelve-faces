@@ -6,7 +6,7 @@
  * - 结构兼容未来迁移至 Cloudflare D1 接口
  */
 
-const PRESET_DISCLAIMER = '参照高校公开培养方案整理 · 仅供自学参考';
+const PRESET_DISCLAIMER = '按高校公开培养方案整理 · 供自学参考';
 
 const PRESET_CATEGORIES = [
   { id: 'all', label: '全部 24' },
@@ -623,8 +623,8 @@ const RAW_PRESETS = [
     shortSchool: '南大',
     department: '天文与空间科学学院',
     major: '天文学',
-    category: 'design-geo',
-    categoryLabel: '空间审美',
+    category: 'stem',
+    categoryLabel: '理工基础',
     featuredInModal: false,
     themeColor: '#7C3AED',
     previewCourses: ['普通天文学', '天体物理概论', '现代宇宙学导论'],

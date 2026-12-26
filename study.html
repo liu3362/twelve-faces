@@ -19,8 +19,10 @@
 <div id="library" hidden>
   <header class="lib-top">
     <div class="lib-wrap">
-      <a href="index.html" data-i18n="home.back">← 首页</a>
-      <span class="lib-brand"><canvas width="92" height="92" id="lib-icon" aria-hidden="true"></canvas><b data-i18n="app.name">十二面书房</b></span>
+      <a id="lib-home" class="lib-back" href="index.html" data-i18n="home.back">← 首页</a>
+      <a id="lib-back" class="lib-back" href="study.html?maker=1" data-i18n="lib.backFeatured" hidden>← 返回</a>
+      <a class="lib-brand" href="index.html" data-i18n-title="home.back" data-i18n-aria-label="app.name"><canvas width="92" height="92" id="lib-icon" aria-hidden="true"></canvas><b data-i18n="app.name">十二面书房</b></a>
+      <a id="mk-resume" href="study.html?focus=1" hidden><span id="mk-current"></span><span data-i18n="lib.continue">继续专注 →</span></a>
       <button type="button" id="lib-theme" data-i18n-aria-label="set.theme" data-i18n-title="set.theme">
         <svg class="lib-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
         <svg class="lib-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg>
@@ -30,22 +32,22 @@
       </button>
     </div>
   </header>
-  <main class="lib-wrap">
+  <main id="lib-list" class="lib-wrap" hidden>
     <section class="lib-desk">
       <canvas id="desk-icon" width="172" height="172" aria-hidden="true"></canvas>
       <div class="desk-state"><small data-i18n="lib.current">当前书桌</small><strong id="desk-name"></strong></div>
       <div class="desk-actions">
-        <button id="lib-new" type="button" data-i18n="lib.new">＋ 新建十二面体</button>
-        <a href="study.html?focus=1" data-i18n="lib.continue">继续专注 →</a>
+        <a id="lib-new" href="study.html?maker=1" data-i18n="lib.new">＋ 新建十二面体</a>
+        <a class="lib-continue" href="study.html?focus=1"></a>
       </div>
     </section>
     <div class="lib-heading">
-      <div><h1 data-i18n="lib.title">名校王牌书架</h1><p data-i18n="lib.subtitle">把全球顶尖高校公开培养方案，一键搬进你的书房</p></div>
+      <div><h1 id="lib-title" tabindex="-1" data-i18n="lib.title">名校王牌专业</h1><p data-i18n="lib.subtitle">把全球顶尖高校公开培养方案，一键搬进你的书房</p></div>
       <div id="lib-filters" role="group" data-i18n-aria-label="lib.filter"></div>
     </div>
     <div id="lib-grid"></div>
-    <footer><small data-i18n="lib.disclaimer">参照高校公开培养方案整理 · 仅供自学参考</small>
-      <button id="lib-custom" type="button" data-i18n="lib.custom">没找到你的专业？用 AI 定制 →</button>
+    <footer><small data-i18n="lib.disclaimer">按高校公开培养方案整理 · 供自学参考</small>
+      <a id="lib-custom" href="study.html?maker=custom" data-i18n="lib.custom">没找到所需专业？用 AI 定制 →</a>
     </footer>
   </main>
 </div>
@@ -219,22 +221,28 @@
   </details>
 </dialog>
 
-<dialog id="maker" aria-labelledby="mkTitle">
-  <form method="dialog" class="mk-close"><button aria-label="关闭" data-i18n-aria-label="mk.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
+<main id="maker" class="lib-wrap" aria-labelledby="mkTitle" hidden>
   <div class="mk-layout">
     <div id="mkForm">
       <div class="mk-intro">
-        <h2 id="mkTitle" data-i18n="mk.title">新建十二面体</h2>
-        <p id="mkSubtitle" data-i18n="lib.makerIntro"></p>
+        <h1 id="mkTitle" data-i18n="mk.title">新建十二面体</h1>
+        <p id="mkSubtitle"></p>
         <div class="mk-kind" role="radiogroup" data-i18n-aria-label="mk.kindAria">
           <label><input type="radio" name="mkKind" value="major" checked><span data-i18n="mk.major"></span></label>
           <label><input type="radio" name="mkKind" value="job"><span data-i18n="mk.job"></span></label>
         </div>
-        <div id="mkFeatured"><h3 data-i18n="lib.hot"></h3><div id="presets"></div></div>
+        <section id="mkFeatured">
+          <div class="mk-browse">
+            <h2 id="mkHot"></h2>
+            <a id="mkAll" href="study.html">查看全部 24 个专业 →</a>
+          </div>
+          <div id="presets"></div>
+          <div id="jobPresets" hidden></div>
+        </section>
       </div>
       <div class="mk-inputs">
+        <p class="mk-divider" data-i18n="lib.or"></p>
         <div id="mkMajor">
-          <p class="mk-divider" data-i18n="lib.or"></p>
           <div class="mk-pair">
             <label data-field="school"><span data-i18n="mk.school"></span><input id="mkSchool" maxlength="60" data-i18n-placeholder="lib.schoolPh"></label>
             <label><span data-i18n="lib.dept"></span><input id="mkDept" maxlength="60" data-i18n-placeholder="lib.deptPh"></label>
@@ -247,37 +255,43 @@
           <div id="mkYearRow" hidden><b data-i18n="mk.year"></b><div id="mkYears"></div></div>
         </div>
         <div id="mkJob" hidden>
-          <label><span data-i18n="mk.jobL"></span><input id="mkJobIn" maxlength="60" data-i18n-placeholder="mk.jobPh"></label>
+          <label class="mk-position"><span data-i18n="job.role"></span><input id="mkJobIn" maxlength="60" required data-i18n-placeholder="mk.jobPh" aria-describedby="mkJobHelp"></label>
+          <p id="mkJobHelp" data-i18n="job.help"></p>
+          <div class="mk-pair mk-roles" role="radiogroup" data-i18n-aria-label="job.level">
+            <label><input type="radio" name="mkLevel" value="starter"><span><b data-i18n="job.newcomer"></b><small data-i18n="job.newHint"></small></span></label>
+            <label><input type="radio" name="mkLevel" value="pro" checked><span><b data-i18n="job.working"></b><small data-i18n="job.workHint"></small></span></label>
+          </div>
         </div>
         <details id="mkExtra">
-          <summary data-i18n="lib.extra"></summary>
+          <summary></summary>
           <label id="mkOutline"><span data-i18n="mk.planSum"></span><textarea id="mkPlan" rows="4" maxlength="12000" data-i18n-placeholder="mk.planPh"></textarea></label>
-          <label><span data-i18n="mk.req"></span><textarea id="mkReq" rows="2" maxlength="300" data-i18n-placeholder="mk.reqPh"></textarea></label>
+          <label id="mkJobDesc" hidden><span data-i18n="job.jd"></span><textarea id="mkJD" rows="4" maxlength="8000" data-i18n-placeholder="job.jdHint"></textarea></label>
+          <label><span data-i18n="mk.req"></span><textarea id="mkReq" rows="2" maxlength="300"></textarea></label>
         </details>
       </div>
       <div class="mk-actions">
         <button id="mkGo" type="button"></button>
         <button class="btn alt sm" id="mkStop" type="button" hidden data-i18n="mk.stop"></button>
-        <small id="mkNote"></small>
+        <small id="mkNote" aria-live="polite"></small>
       </div>
       <p class="mk-msg" id="mkMsg" aria-live="polite"></p>
     </div>
     <aside class="mk-preview">
       <span id="mkBadge"></span>
       <div class="mk-model"><canvas id="mkDie" width="720" height="720" tabindex="0" data-i18n-aria-label="lib.die"></canvas></div>
-      <div class="mk-caption" aria-live="polite"><h3 id="mkName"></h3><p id="mkInfo"></p></div>
+      <div class="mk-caption" aria-live="polite"><h2 id="mkName"></h2><p id="mkInfo"></p></div>
       <div class="mk-tools">
-        <button type="button" id="mkBooks" data-i18n="lib.books"></button>
-        <button type="button" id="mkCourses" data-i18n="lib.courses"></button>
-        <button type="button" id="mkOrder" data-i18n="lib.order"></button>
+        <button type="button" id="mkBooks" aria-haspopup="dialog"></button>
+        <button type="button" id="mkCourses" aria-haspopup="dialog"></button>
+        <button type="button" id="mkOrder" aria-haspopup="dialog"></button>
       </div>
-      <small data-i18n="lib.disclaimer"></small>
+      <small id="mkDisclaimer"></small>
     </aside>
   </div>
   <div id="mkOut" class="mk-out"></div>
-</dialog>
+</main>
 <dialog id="mkGuide" class="settings" aria-labelledby="mkGuideTitle">
-  <form class="set-head" method="dialog"><h2 id="mkGuideTitle"></h2><button class="btn alt sm" data-i18n="mk.close"></button></form>
+  <form class="set-head" method="dialog"><h2 id="mkGuideTitle" tabindex="-1"></h2><button class="btn alt sm" data-i18n="mk.close"></button></form>
   <div id="mkGuideBody"></div>
 </dialog>
 
@@ -296,6 +310,7 @@
 <script src="js/profiles.js"></script>
 <script src="js/dodeca.js"></script>
 <script src="data/universityPresets.js"></script>
+<script src="data/jobPresets.js"></script>
 <script src="js/bookshelf-i18n.js"></script>
 <script src="js/bookshelf-art.js"></script>
 <script src="js/bookshelf.js"></script>

@@ -21,7 +21,7 @@ body.library-open {
 }
 [data-scheme=dark] body.library-open { background:linear-gradient(122deg,#0c201d,#0f1924 55%,#0e192c) fixed }
 body.library-open :is(#app,.atmos) { display:none }
-body:has(#maker[open], #settings[open]) { overflow:hidden }
+body:has(#mkGuide[open], #settings[open]) { overflow:hidden }
 #library { font:500 15px/1.55 var(--f-body); -webkit-font-smoothing:antialiased }
 #library :is(h1,h2,p) { margin:0 }
 #library a { color:inherit; text-decoration:none }
@@ -32,9 +32,12 @@ body:has(#maker[open], #settings[open]) { overflow:hidden }
   display:flex; align-items:center; gap:12px;
 }
 .lib-top .lib-wrap { min-height:68px }
-#library .lib-top a { font-size:14px; color:var(--sub); border-right:1px solid var(--edge); padding-right:18px; margin-right:4px }
+#library .lib-top .lib-back { font-size:14px; color:var(--sub); border-right:1px solid var(--edge); padding-right:18px; margin-right:4px }
 .lib-brand { margin-right:auto; font-size:18px; gap:8px; line-height:1.24 }
 .lib-brand canvas { width:34px; height:34px }
+#library #mk-resume { display:flex; align-items:center; gap:12px; font-size:14px; color:var(--green); font-weight:650; margin-right:6px }
+#mk-current { max-width:32vw; font-size:13px; font-weight:500; color:var(--sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+#mk-resume:hover span:last-child { text-decoration:underline; text-underline-offset:3px }
 #library .lib-top button {
   flex:none; width:36px; height:36px; border-radius:50%; display:grid; place-items:center; color:var(--sub);
   background:color-mix(in srgb,var(--paper) 72%,transparent); border:1px solid var(--edge);
@@ -54,8 +57,9 @@ body:has(#maker[open], #settings[open]) { overflow:hidden }
   display:flex; min-height:42px; padding:9px 18px; justify-content:center; align-items:center;
   border:1px solid var(--edge); background:var(--paper); border-radius:10px; font-size:14px; font-weight:650;
 }
-#library .desk-actions a { color:white; background:var(--button); border-color:var(--button); box-shadow:0 4px 12px #16835920 }
-#library .desk-actions a:hover, #mkGo:hover { background:#107653 }
+#library .desk-actions .lib-continue { color:white; background:var(--button); border-color:var(--button); box-shadow:0 4px 12px #16835920 }
+#library .desk-actions .lib-continue:hover { background:#107653 }
+#library #lib-new:hover { color:var(--green); border-color:currentColor }
 .lib-heading { justify-content:space-between; flex-wrap:wrap; margin-bottom:20px; gap:18px }
 #library h1 { font-size:clamp(24px,2.35vw,30px); line-height:1.35; letter-spacing:.01em }
 #library .lib-heading p { color:var(--sub); margin-top:5px; font-size:14px }
@@ -68,7 +72,7 @@ body:has(#maker[open], #settings[open]) { overflow:hidden }
 #library #lib-filters button:hover,#library .desk-actions button:hover { border-color:var(--green); color:var(--green) }
 #lib-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; grid-auto-rows:1fr }
 #library .lib-card {
-  display:flex; flex-direction:column; min-width:0; min-height:220px; padding:18px 21px 17px;
+  position:relative; display:flex; flex-direction:column; min-width:0; min-height:220px; padding:18px 21px 17px;
   background-image:radial-gradient(ellipse 75% 78% at 6% 0%,color-mix(in srgb,var(--tint) 9%,transparent),transparent);
   transition:border-color .28s,box-shadow .28s;
 }
@@ -88,26 +92,32 @@ body:has(#maker[open], #settings[open]) { overflow:hidden }
 }
 .lib-speed { border-radius:99px; color:var(--green); background:var(--active); padding:4px 10px; font-size:12px; display:flex; align-items:center; gap:6px }
 .lib-speed::before { content:""; width:6px; height:6px; border-radius:100%; background:currentColor }
-.lib-title { margin:14px 0 6px; gap:8px; container-type:inline-size }
+.lib-title { margin:14px 0 6px; gap:8px; container-type:inline-size; position:relative; z-index:1; pointer-events:none }
 .lib-title h2, #presets span, #mkName {
   min-width:0; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow-wrap:anywhere;
 }
 .lib-title h2 { font-size:clamp(15px,5.5cqi,18px); line-height:1.4; word-break:keep-all; text-wrap:balance }
-.lib-title small { flex:none; font-size:11.5px; background:var(--shade); color:var(--sub); border-radius:6px; padding:2px 6px }
+#library .lib-title button {
+  position:relative; flex:none; font-size:11.5px; background:var(--shade); color:var(--sub); border-radius:7px;
+  padding:4px 7px; pointer-events:auto;
+}
+.lib-title button::before { content:""; position:absolute; inset:-8px -3px }
+#library .lib-title button:hover { color:var(--green); background:var(--active) }
 @container (max-width:310px) {
-  .lib-title small { padding-inline:4px; font-size:10.5px; text-align:center; text-wrap:balance; max-width:26% }
+  #library .lib-title button { padding-inline:4px; font-size:10.5px; text-align:center; text-wrap:balance; max-width:30% }
 }
 #library .lib-card p { font-size:13px; color:var(--sub); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-bottom:15px }
-.lib-card strong { margin-top:auto; font-weight:650; font-size:14px; color:var(--green) }
-.lib-card.saved strong { color:var(--faint) }
+#library .lib-enter { margin-top:auto; font-weight:650; font-size:14px; color:var(--green) }
+#library .saved .lib-enter { color:var(--faint) }
+.lib-enter::after { content:""; position:absolute; inset:0; border-radius:18px }
 #library .lib-card:hover { border-color:color-mix(in srgb,var(--tint) 48%,var(--edge)); box-shadow:0 10px 28px #12446110 }
 #library footer { justify-content:center; flex-wrap:wrap; gap:10px 25px; padding:35px 0 44px; text-align:center }
 #library footer small { color:var(--faint); font-size:13px }
 #library #lib-custom { color:var(--green); font-weight:650; font-size:14px }
 #lib-custom:hover, #spTag button:hover, #course-guide a:hover { text-decoration:underline }
 #lib-toast {
-  position:fixed; z-index:500; top:24px; left:50%; transform:translateX(-50%); width:max-content; max-width:86vw; text-align:center;
-  color:white; background:#133734ef; padding:11px 20px; font-size:14px; border-radius:18px; box-shadow:0 6px 22px #132f4238; pointer-events:none;
+  position:fixed; z-index:500; top:9px; left:50%; transform:translateX(-50%); width:max-content; max-width:86vw; text-align:center;
+  color:white; background:#133734ef; padding:8px 16px; font-size:13px; border-radius:18px; box-shadow:0 6px 22px #132f4238; pointer-events:none;
 }
 #spTag button { background:none; color:var(--accent); font:inherit; border:none; cursor:pointer; padding:0 }
 #course-guide { line-height:1.5; font-size:14px; padding:13px 16px; border-radius:14px; background:var(--panel); border:1px solid var(--line) }
@@ -116,13 +126,14 @@ body:has(#maker[open], #settings[open]) { overflow:hidden }
 body:has(#course-guide:not([hidden])) #spName { font:750 clamp(24px,2.7vw,38px)/1.22 var(--f-body); overflow-wrap:anywhere }
 @media (prefers-reduced-motion:no-preference) {
   .lib-art .art-move { transform-origin:center; transition:transform .55s ease-in-out }
-  .lib-card:is(:hover,:focus-visible) .art-move {
+  .lib-card:is(:hover,:focus-within) .art-move {
     transform:translateY(var(--lift,0)) rotate(var(--turn,0deg)) scale(var(--grow,1));
   }
   #lib-toast:not([hidden]), body:has(#course-guide:not([hidden])) #app { animation:lib-in .34s ease-out }
   @keyframes lib-in { from { opacity:0 } to { opacity:1 } }
 }
 @media (max-width:1050px) {
+  #lib-toast { top:auto; bottom:max(16px,env(safe-area-inset-bottom)) }
   .lib-wrap { width:calc(100% - 44px) }
   #lib-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .lib-heading { align-items:start; flex-direction:column }
@@ -130,6 +141,7 @@ body:has(#course-guide:not([hidden])) #spName { font:750 clamp(24px,2.7vw,38px)/
   .desk-state strong { font-size:16px }
 }
 @media (max-width:780px) {
+  #mk-current { display:none }
   .lib-desk { flex-wrap:wrap; gap:12px }
   .desk-actions { width:100% }
   #library .desk-actions > * { flex:1; padding:7px 10px; line-height:1.3; text-align:center }
@@ -139,7 +151,8 @@ body:has(#course-guide:not([hidden])) #spName { font:750 clamp(24px,2.7vw,38px)/
   .lib-wrap { width:calc(100% - 32px) }
   #lib-grid { grid-template-columns:minmax(0,1fr); gap:15px; grid-auto-rows:auto }
   .lib-top .lib-wrap { min-height:60px; gap:8px }
-  #library .lib-top a { font-size:13px; padding-right:10px; margin:0 }
+  #library .lib-top .lib-back { font-size:13px; padding-right:10px; margin:0 }
+  #library #mk-resume { font-size:13px; margin:0 }
   .lib-brand { font-size:15px; gap:4px }
   .lib-brand canvas { width:28px; height:28px }
   #library .lib-top button { width:33px; height:33px }
@@ -153,4 +166,34 @@ body:has(#course-guide:not([hidden])) #spName { font:750 clamp(24px,2.7vw,38px)/
   #lib-filters { gap:5px }
   #library .lib-heading p { font-size:13px }
   #library footer { flex-direction:column }
+}
+@media (max-width:430px) {
+  .lib-brand:has(+ #mk-resume:not([hidden])) b { display:none }
+}
+@media (max-width:360px) {
+  .lib-top .lib-wrap { gap:5px }
+  #library .lib-top .lib-back, #library #mk-resume { font-size:12px }
+  #library .lib-top .lib-back { padding-right:7px }
+}
+
+.job-shelf .lib-row { align-items:center; gap:10px }
+.lib-category { display:flex; align-items:center; gap:6px; margin-right:auto; font-size:12px; color:var(--sub) }
+.lib-category::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--tint) }
+#library .job-shelf .lib-card.saved { border-color:color-mix(in srgb,var(--green) 46%,var(--edge)) }
+.job-shelf .lib-card.saved .lib-speed::before { display:none }
+#library .job-shelf .saved .lib-enter { color:var(--green) }
+#library .job-shelf .lib-card p { white-space:normal; text-wrap:pretty; margin-bottom:12px }
+#course-guide .skill-resources { margin-top:8px }
+#course-guide .skill-resources b { display:inline-block; color:var(--accent); margin-right:9px }
+@media (max-width:435px) {
+  #library .job-shelf #lib-filters button { padding-inline:4px; font-size:clamp(11px,3vw,12px); min-height:34px }
+  #library .job-shelf #lib-filters { gap:4px }
+}
+@media (max-width:360px) {
+  #library .job-shelf #lib-filters button { flex:1 0 28% }
+}
+@media (max-width:365px) {
+  .job-shelf .lib-row { gap:5px }
+  .job-shelf .lib-speed, .lib-category { font-size:11px }
+  .job-shelf .lib-speed { padding:3px 6px }
 }
