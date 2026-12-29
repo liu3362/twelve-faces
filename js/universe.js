@@ -38,7 +38,7 @@
     var wave = new Float32Array(MB), wv = new Float32Array(MB), ballPts = new Float32Array(MB * 2);
     var introElapsed = -1, INTRO = 8, zoom = 1, introBall = 1, introCell = 1, introPop = false;
     var reduced = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    var font = 'system-ui, sans-serif', stars = [], galaxies = [], ballPath = null;
+    var font = 'system-ui, sans-serif', sky = null, ballPath = null;
     var cbSelect = opts.onSelect || function () {}, cbHover = opts.onHover || function () {};
 
     /* ---------- sizes ---------- */
@@ -51,22 +51,7 @@
       cxT = pad.l + aw / 2; cyT = pad.t + ah / 2; if (!ready) { cx = cxT; cy = cyT; ready = true; }
       Rmax = Math.min(aw, ah) / 2 * (mini ? 0.84 : 0.93); Rmin = Rmax * (mini ? 0.7 : 0.56); WS = Math.max(0.1, Math.min(1, Rmax / 250));
       try { font = global.getComputedStyle(canvas).fontFamily || font; } catch (e) {}
-      if (!stars.length && !mini) makeSky();
-    }
-    function makeSky() {
-      var n = 150;
-      for (var i = 0; i < n; i++) stars.push({ x: Math.random(), y: Math.random(), z: 0.25 + Math.random() * 0.75, p: Math.random() * TAU, s: 0.5 + Math.random() * 1.3, h: Math.random() < 0.2 ? 30 : Math.random() < 0.4 ? 210 : 0 });
-      [[0.18, 0.2, 1.1, 0.25], [0.86, 0.74, 0.9, 0.2], [0.7, 0.1, 0.55, 0.16]].forEach(function (g, gi) {
-        var c = document.createElement('canvas'); c.width = c.height = 240; var x = c.getContext('2d'), arms = 2 + (gi % 2);
-        x.translate(120, 120);
-        var core = x.createRadialGradient(0, 0, 0, 0, 0, 40); core.addColorStop(0, 'rgba(255,240,215,.9)'); core.addColorStop(1, 'rgba(255,240,215,0)'); x.fillStyle = core; x.beginPath(); x.arc(0, 0, 40, 0, TAU); x.fill();
-        for (var k = 0; k < 900; k++) {
-          var a = Math.random() * arms | 0, t = Math.pow(Math.random(), 0.7), ang = a * TAU / arms + t * 5.2 + (Math.random() - 0.5) * 0.5 * (1 - t * 0.4), rr = 6 + t * 106;
-          x.fillStyle = 'hsla(' + (gi === 1 ? 280 : gi === 2 ? 190 : 225) + ',70%,' + (70 + Math.random() * 20) + '%,' + (0.5 * (1 - t * 0.7)).toFixed(2) + ')';
-          x.beginPath(); x.arc(Math.cos(ang) * rr, Math.sin(ang) * rr * 0.55, 0.6 + Math.random() * 1.1, 0, TAU); x.fill();
-        }
-        galaxies.push({ img: c, x: g[0], y: g[1], s: g[2], a: g[3], rot: gi * 1.1, spd: 0.012 * (gi % 2 ? -1 : 1) });
-      });
+      if (!mini && !sky && global.UniverseSky) sky = global.UniverseSky.create(W, H, dpr);
     }
 
     /* ---------- the cells ---------- */
@@ -221,20 +206,6 @@
     }
 
     /* ---------- drawing ---------- */
-    function drawSky() {
-      var g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#060818'); g.addColorStop(0.55, '#0a1030'); g.addColorStop(1, '#10163c');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      galaxies.forEach(function (gx) {
-        var s = Math.min(W, H) * 0.5 * gx.s / 1.1;
-        ctx.save(); ctx.globalAlpha = gx.a; ctx.translate(gx.x * W - (cx - W / 2) * 0.04, gx.y * H); ctx.rotate(gx.rot + T * gx.spd); ctx.drawImage(gx.img, -s / 2, -s / 2, s, s); ctx.restore();
-      });
-      var ox = -(cx - W / 2) * 0.02;
-      for (var i = 0; i < stars.length; i++) {
-        var st = stars[i], tw = reduced ? 0.8 : 0.55 + 0.45 * Math.sin(T * (0.6 + st.z) + st.p);
-        ctx.fillStyle = st.h === 30 ? 'rgba(255,225,180,' + (tw * st.z).toFixed(2) + ')' : st.h === 210 ? 'rgba(190,215,255,' + (tw * st.z).toFixed(2) + ')' : 'rgba(255,255,255,' + (tw * st.z).toFixed(2) + ')';
-        var sz = st.s * st.z; ctx.fillRect((st.x * W + ox * st.z * 8 + W) % W, (st.y * H + T * 1.2 * st.z) % H, sz, sz);
-      }
-    }
     function curve(path, pts, n, closed) {                  // a smooth closed curve through points (flat array)
       var mx = (pts[2 * (n - 1)] + pts[0]) / 2, my = (pts[2 * (n - 1) + 1] + pts[1]) / 2;
       path.moveTo(mx, my);
@@ -380,7 +351,6 @@
       // Increase acceleration 2.5 seconds into each replay.
       var late = Math.max(0, p - 2.5), orbitTime = p + 0.25 * p * p + 0.12 * late * late * late;
       var B = smooth((p - 2.2) / 1.8), C = smooth((p - 3.7) / 2.8);
-      zoom = lerp(1.5, 1.0, ease((p - 1.0) / 5.6));
       introBall = lerp(0.1, 1, C); introCell = C;
       var squash = lerp(0.42, 0.9, C), pull = lerp(1, 0.86, B);
       ctx.save(); ctx.translate(cx, cy); ctx.scale(zoom, zoom);
@@ -430,11 +400,13 @@
       var sub = Math.max(1, Math.ceil(dt / (1 / 55))), i; for (i = 0; i < sub; i++) step(dt / sub);
       if (introElapsed >= 0) introElapsed += elapsed;
       if (introElapsed >= INTRO) endIntro();
+      if (introElapsed >= 0) zoom = lerp(1.5, 1, ease((introElapsed - 1) / 5.6));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (mini) ctx.clearRect(0, 0, W, H); else drawSky();
+      if (sky) sky(ctx, W, H, reduced ? 0 : T, reduced ? 0 : Math.tanh(focusS / horizon), zoom);
+      else ctx.clearRect(0, 0, W, H);
       if (introElapsed >= 0) {
         if (introElapsed > 5.9 && !introPop) { introPop = true; for (i = 0; i < MB; i++) wv[i] += 26 * WS; }     // the ball snaps shut
-        drawIntro(introElapsed);                             // sets zoom / introBall / introCell for the ball below
+        drawIntro(introElapsed);                             // sets introBall / introCell for the ball below
         if (introCell > 0.01) {
           ctx.save(); ctx.translate(cx, cy); ctx.scale(zoom * introBall, zoom * introBall);
           buildBall(); drawBallBack(introCell); drawCells(introCell); drawMembrane(introCell);

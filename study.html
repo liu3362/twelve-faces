@@ -10,7 +10,9 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <!-- Web fonts are optional: if they can’t load (e.g. Google is blocked), system fonts are used and the page doesn’t stall -->
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap">
+<link rel="stylesheet" href="css/study-theme.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/settings.css">
 <link rel="stylesheet" href="css/countdown.css">
 <link rel="stylesheet" href="css/bookshelf.css">
 <link rel="stylesheet" href="css/maker-page.css">
@@ -21,13 +23,13 @@
     <div class="lib-wrap">
       <a id="lib-home" class="lib-back" href="index.html" data-i18n="home.back">← 首页</a>
       <a id="lib-back" class="lib-back" href="study.html?maker=1" data-i18n="lib.backFeatured" hidden>← 返回</a>
-      <a class="lib-brand" href="index.html" data-i18n-title="home.back" data-i18n-aria-label="app.name"><canvas width="92" height="92" id="lib-icon" aria-hidden="true"></canvas><b data-i18n="app.name">十二面书房</b></a>
+      <a class="lib-brand" href="index.html" data-i18n-title="home.back" data-i18n-aria-label="app.name"><canvas class="brand-stars" width="96" height="96" aria-hidden="true"></canvas><b data-i18n="app.name">十二面书房</b></a>
       <a id="mk-resume" href="study.html?focus=1" hidden><span id="mk-current"></span><span data-i18n="lib.continue">继续专注 →</span></a>
       <button type="button" id="lib-theme" data-i18n-aria-label="set.theme" data-i18n-title="set.theme">
         <svg class="lib-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
         <svg class="lib-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg>
       </button>
-      <button type="button" id="lib-settings" data-i18n-aria-label="hdr.settings" data-i18n-title="hdr.settings">
+      <button type="button" id="lib-settings" aria-haspopup="dialog" aria-controls="settings" data-i18n-aria-label="hdr.settings" data-i18n-title="hdr.settings">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="11" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>
       </button>
     </div>
@@ -56,11 +58,11 @@
 <div class="atmos" id="atmos" aria-hidden="true"></div>
 <div id="app">
   <header class="bar">
-    <a class="brand" href="index.html" data-i18n="app.name" data-i18n-title="home.back"></a>
+    <a class="brand" href="index.html" data-i18n-title="home.back"><canvas class="brand-stars" width="96" height="96" aria-hidden="true"></canvas><span data-i18n="app.name"></span></a>
     <div class="bar-r">
       <button class="pill" id="pill" type="button" hidden></button>
       <button class="gear" id="fuBtn" type="button" aria-expanded="false" aria-controls="future" data-i18n="fu.btn"></button>
-      <button class="gear" id="setBtn" type="button" data-i18n="hdr.settings"></button>
+      <button class="gear" id="setBtn" aria-haspopup="dialog" aria-controls="settings" type="button" data-i18n="hdr.settings"></button>
       <details class="all" id="all">
         <summary></summary>
         <div class="all-list" id="allList"></div>
@@ -174,52 +176,7 @@
   <div class="fu-sheet" id="fuBody"></div>
 </aside>
 
-<dialog id="settings" class="settings">
-  <form method="dialog" class="set-head">
-    <h2 data-i18n="set.title"></h2>
-    <button class="btn sm" value="close" data-i18n="set.done"></button>
-  </form>
-  <section class="set-sec">
-    <h3 data-i18n="set.lang"></h3>
-    <div class="langs" id="langPick" role="group" data-i18n-aria-label="set.lang"></div>
-  </section>
-  <section class="set-sec">
-    <h3 data-i18n="set.theme"></h3>
-    <div class="langs" id="themePick" role="group" data-i18n-aria-label="set.theme"></div>
-    <p class="set-note" data-i18n="set.themeNote"></p>
-  </section>
-  <section class="set-sec">
-    <h3 data-i18n="shelf.head"></h3>
-    <p class="set-note" data-i18n="shelf.note"></p>
-    <div class="who" id="whoPick"></div>
-    <div class="set-btns"><button class="btn alt sm" id="mkOpen" type="button" data-i18n="shelf.newLong"></button></div>
-    <details class="set-names">
-      <summary data-i18n="names.summary"></summary>
-      <p class="set-note" data-i18n="names.note"></p>
-      <div class="names" id="nameList"></div>
-      <div class="set-btns"><button class="btn alt sm" id="nameReset" type="button" data-i18n="names.reset"></button></div>
-    </details>
-    <div class="set-btns"><button class="btn sm" id="whoApply" type="button" hidden data-i18n="who.apply"></button></div>
-  </section>
-  <section class="set-sec set-fb">
-    <h3 data-i18n="fb.title"></h3>
-    <p class="set-note" data-i18n="fb.note"></p>
-    <div class="set-btns"><a class="btn alt sm fb-link" id="fbLink" target="_blank" rel="noopener" data-i18n="fb.btn"></a></div>
-    <p class="set-note" id="fbHint" hidden data-i18n="fb.hint"></p>
-  </section>
-  <h3 class="set-h3" data-i18n="ai.head"></h3>
-  <p class="set-intro" data-i18n="ai.intro"></p>
-  <div id="provList" class="prov-list"></div>
-  <details class="set-more">
-    <summary data-i18n="bk.summary"></summary>
-    <p data-i18n="bk.note"></p>
-    <div class="set-btns">
-      <button class="btn alt sm" id="bkOut" type="button" data-i18n="bk.out"></button>
-      <label class="btn alt sm file"><span data-i18n="bk.in"></span><input type="file" id="bkIn" accept="application/json,.json" hidden></label>
-      <button class="btn alt sm" id="clrKeys" type="button" data-i18n="bk.clear"></button>
-    </div>
-  </details>
-</dialog>
+<dialog id="settings" class="settings" aria-labelledby="settingsTitle"></dialog>
 
 <main id="maker" class="lib-wrap" aria-labelledby="mkTitle" hidden>
   <div class="mk-layout">
@@ -314,6 +271,7 @@
 <script src="js/bookshelf-i18n.js"></script>
 <script src="js/bookshelf-art.js"></script>
 <script src="js/bookshelf.js"></script>
+<script src="js/brand.js"></script>
 <script src="js/app.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/maker-crystal.js"></script>

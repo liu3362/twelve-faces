@@ -13,6 +13,7 @@
  *   dwell 0..1   the turn lingers on the symmetric poses and sweeps through the awkward ones in between (0 = even speed)
  *   gloss 0..1   soft shading on every patch, a rim and a glint (default 1 when round > 0, else 0)
  *   mode         'stars' draws the twelve faces as twelve stars joined into a constellation instead
+ *   smallMark    heavier lines and round dots for the small, unlit Twelve Stars logo
  *   labels       up to 12 short texts printed on the faces (see "words on the faces" below); font = font family; labelOut = {} receives .front and .hits (Dodeca.hit(labelOut, x, y) says which text is under a point)
  * Dodeca.styleOf(id, long) deals a look to each die, evenly (a new die gets the look used least so far) and keeps it in this browser (tf-looks), so a die looks the same
  * on the road, in the universe and in the corner orb. Add ?dice=C to the address to force one look, ?dice=new to deal everything again. */
@@ -22,7 +23,6 @@
   function vnorm(v) { var l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); return [v[0] / l, v[1] / l, v[2] / l]; }
   function vdot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
   function vcross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
-  function vsub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
   (function () {
     var sg = [-1, 1], A = [], B = [];
     sg.forEach(function (x) { sg.forEach(function (y) { sg.forEach(function (z) { DV.push([x, y, z]); }); }); });
@@ -49,11 +49,6 @@
     DF.forEach(function (f) { f.rank = ord.indexOf(f); });
   })();
   var INR = vdot(DF[0].n, DV[DF[0].idx[0]]);               // how far a face is from the centre (the corners are SQ3 away)
-  var EDGE = Math.sqrt(vdot(vsub(DV[DF[0].idx[0]], DV[DF[0].idx[1]]), vsub(DV[DF[0].idx[0]], DV[DF[0].idx[1]])));   // the length of an edge
-  var APO = (function () {                                  // from the middle of a face to the middle of one of its sides
-    var f = DF[0], a = DV[f.idx[0]], b = DV[f.idx[1]], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], d = vsub(mid, [f.n[0] * INR, f.n[1] * INR, f.n[2] * INR]);
-    return Math.sqrt(vdot(d, d));
-  })();
   var LIGHT = vnorm([-0.4, 0.7, 0.6]);
 
   /* ---------- which way it stands: the die is turned so that the axis it spins about is the vertical one ---------- */
@@ -108,49 +103,6 @@
     return (SHAPES[key] = { pts: pts, nrm: nrm, rad: rad, N: N });
   }
 
-  /* ---------- the blunt shape: the die cut by a ball that is a little smaller than its corners ----------
-   * Every face stays flat but loses its corners to a circle, every edge stays straight but is shorter, and each of the 20 corners becomes a small patch of the ball.
-   * A face is 5 sides, each: the two ends of the straight part, then K points on the circle that runs round to the next side.
-   * A corner patch is the three arcs that meet there (found by walking the faces that share the corner). */
-  var BSHAPES = {};
-  function bluntShape(axis, q, K) {
-    var key = axis + ':' + Math.round(q * 50) + ':' + K, sh = BSHAPES[key]; if (sh) return sh;
-    var M = ORI[axis], half = 0.5 * EDGE * (1 - 2 * q), rd = Math.sqrt(APO * APO + half * half), per = 5 * (2 + K), capN = 3 * (K + 1);
-    var fp = new Float32Array(12 * per * 3), fn = new Float32Array(36), raw = [], fi, j, s, i;
-    for (fi = 0; fi < 12; fi++) {
-      var f = DF[fi], n = f.n, cF = [n[0] * INR, n[1] * INR, n[2] * INR], A = [], B = [], pts = [], nn = mapply(M, n);
-      fn[fi * 3] = nn[0]; fn[fi * 3 + 1] = nn[1]; fn[fi * 3 + 2] = nn[2];
-      for (j = 0; j < 5; j++) {
-        var a = DV[f.idx[j]], b = DV[f.idx[(j + 1) % 5]], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], d = vnorm(vsub(b, a));
-        A[j] = [mid[0] - half * d[0], mid[1] - half * d[1], mid[2] - half * d[2]];
-        B[j] = [mid[0] + half * d[0], mid[1] + half * d[1], mid[2] + half * d[2]];
-      }
-      for (j = 0; j < 5; j++) {
-        pts.push(A[j], B[j]);
-        var nx = A[(j + 1) % 5];
-        for (s = 1; s <= K; s++) {                            // round the corner along the circle where the ball cuts this face
-          var t = s / (K + 1), u = [(1 - t) * (B[j][0] - cF[0]) + t * (nx[0] - cF[0]), (1 - t) * (B[j][1] - cF[1]) + t * (nx[1] - cF[1]), (1 - t) * (B[j][2] - cF[2]) + t * (nx[2] - cF[2])], l = Math.sqrt(vdot(u, u));
-          pts.push([cF[0] + rd * u[0] / l, cF[1] + rd * u[1] / l, cF[2] + rd * u[2] / l]);
-        }
-      }
-      raw.push(pts);
-      for (i = 0; i < per; i++) { var rp = mapply(M, pts[i]); fp[(fi * per + i) * 3] = rp[0]; fp[(fi * per + i) * 3 + 1] = rp[1]; fp[(fi * per + i) * 3 + 2] = rp[2]; }
-    }
-    var cp = new Float32Array(20 * capN * 3), cn = new Float32Array(60), cf = [], vi;
-    for (vi = 0; vi < 20; vi++) {
-      var nv = vnorm(DV[vi]), ring = [], faces = [], ref = Math.abs(nv[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0], uu = vnorm(vcross(nv, ref)), ww = vcross(nv, uu);
-      for (fi = 0; fi < 12; fi++) {
-        var c0 = DF[fi].idx.indexOf(vi); if (c0 < 0) continue;
-        faces.push(fi);
-        var base = ((c0 + 4) % 5) * (2 + K) + 1;              // the clip point on the edge that comes in to this corner, then the arc round it
-        for (s = 0; s <= K; s++) { var p0 = raw[fi][base + s]; ring.push({ p: p0, a: Math.atan2(vdot(p0, ww), vdot(p0, uu)) }); }
-      }
-      ring.sort(function (x, y) { return x.a - y.a; });
-      for (i = 0; i < capN; i++) { var rq = mapply(M, ring[i].p); cp[(vi * capN + i) * 3] = rq[0]; cp[(vi * capN + i) * 3 + 1] = rq[1]; cp[(vi * capN + i) * 3 + 2] = rq[2]; }
-      var cnn = mapply(M, nv); cn[vi * 3] = cnn[0]; cn[vi * 3 + 1] = cnn[1]; cn[vi * 3 + 2] = cnn[2]; cf.push(faces);
-    }
-    return (BSHAPES[key] = { fp: fp, fn: fn, per: per, cp: cp, cn: cn, cf: cf, capN: capN, K: K });
-  }
   function spinMap(a, axis, d) {                            // linger on the tidy poses (a mirror plane facing us, every pi/fold), hurry through the rest
     if (!(d > 0)) return a;
     var s = Math.PI / FOLD[axis]; return a - d * (s / TAU) * Math.sin(TAU * a / s);
@@ -256,7 +208,7 @@
     C: { zh: '软糖水晶', en: 'Gummy crystal', p: { axis: 'face', tilt: 0.5, round: 0.6, dwell: 0.5, gloss: 1 }, crys: true },
     D: { zh: '球核', en: 'Core ball', p: { axis: 'face', tilt: 0.5, round: 1, dwell: 0.4, gloss: 1 }, crys: true },
     E: { zh: '十二星', en: 'Twelve stars', p: { mode: 'stars', axis: 'face', tilt: 0.5, dwell: 0.4 } },
-    F: { zh: '圆角顶点', en: 'Rounded corners', p: { axis: 'face', tilt: 0.5, blunt: 0.26, dwell: 0.5, gloss: 0.2 }, crys: true }
+    F: { zh: '圆角顶点', en: 'Rounded corners', p: { axis: 'face', tilt: 0.5, blunt: 0.26, dwell: 0.5, gloss: 0.8 }, crys: true }
   };
   var KEYS = ['A', 'B', 'C', 'D', 'E', 'F'], LKEY = 'tf-looks', got = null, forced = null;
   var LONG = 'E', LONG_DAYS = 1095;                           // three years or more is the twelve stars: a long road ahead looks like a sky of stars, and no other die gets that look
@@ -366,74 +318,119 @@
     ctx.restore();
   }
 
-  /* flat faces, straight edges, ground-off corners */
-  var CAPX = new Float32Array(20 * 16), CAPY = new Float32Array(20 * 16), CAPK = new Int8Array(20);
+  /* F · a flat-faced crystal with polished corners. The projected silhouette of
+   * a convex solid offset by a ball is its projected hull offset by a circle.
+   * Use one tangent arc per visible corner, including when a face turns away. */
+  function roundedHull(radius) {
+    var ids = hull(20), outline = new Path2D(), count = ids.length;
+    for (var i = 0; i < count; i++) {
+      var a = ids[(i + count - 1) % count], b = ids[i], d = ids[(i + 1) % count];
+      var start = Math.atan2(HX[a] - HX[b], HY[b] - HY[a]);
+      var end = Math.atan2(HX[b] - HX[d], HY[d] - HY[b]);
+      outline.arc(HX[b], HY[b], radius, start, end);
+    }
+    outline.closePath();
+    return outline;
+  }
+
+  // Quadratic curves remain tangent to both straight sides under projection.
+  function roundedFace(idx, q) {
+    var path = new Path2D();
+    for (var j = 0; j < 5; j++) {
+      var a = idx[(j + 4) % 5], b = idx[j], d = idx[(j + 1) % 5];
+      var x = X[b], y = Y[b];
+      var ex = x + q * (X[a] - x), ey = y + q * (Y[a] - y);
+      if (j) path.lineTo(ex, ey); else path.moveTo(ex, ey);
+      path.quadraticCurveTo(x, y, x + q * (X[d] - x), y + q * (Y[d] - y));
+    }
+    path.closePath();
+    return path;
+  }
+
   function paintBlunt(ctx, o) {
-    var r = o.r, axis = FOLD[o.axis] ? o.axis : 'face', q = Math.max(0.02, Math.min(0.48, o.blunt)), K = r < 14 ? 1 : r < 40 ? 2 : 3;
-    var sh = bluntShape(axis, q, K), rank = RANK[axis], per = sh.per, capN = sh.capN, FP = sh.fp, CP = sh.cp, step = 2 + K;
-    var a = spinMap(o.spin || 0, axis, o.dwell || 0), ca = Math.cos(a), sa = Math.sin(a), tilt = o.tilt == null ? 0.4 : o.tilt, cx = Math.cos(tilt), sx = Math.sin(tilt), k = r / 1.5;
-    var gloss = o.gloss == null ? 0 : o.gloss, c = pal(o, gloss), lit = o.lit || 0, ghost = c.ghost, al = o.alpha == null ? 1 : o.alpha, i, j, s, fi, vi, np = 12 * per, nc = 20 * capN;
+    var r = o.r, axis = FOLD[o.axis] ? o.axis : 'face', q = Math.max(0.02, Math.min(0.48, o.blunt)), k = r / 1.5;
+    var a = spinMap(o.spin || 0, axis, o.dwell || 0), ca = Math.cos(a), sa = Math.sin(a), tilt = o.tilt == null ? 0.4 : o.tilt, cx = Math.cos(tilt), sx = Math.sin(tilt);
+    var M = mmul([ca, 0, sa, sx * sa, cx, -sx * ca, -cx * sa, sx, cx * ca], ORI[axis]);
+    var c = pal(o, o.gloss || 0), lit = o.lit || 0, al = o.alpha == null ? 1 : o.alpha;
+    var light = c.light, ghost = c.ghost, h = c.hue, s = c.sat, i;
     ctx.save(); ctx.globalAlpha = al;
-    if (o.glow > 0.02) halo(ctx, o, c.hue, c.sat, c.lum);
-    for (i = 0; i < np; i++) { var x = FP[3 * i], y = FP[3 * i + 1], z = FP[3 * i + 2], x1 = x * ca + z * sa, z1 = -x * sa + z * ca; X[i] = k * x1; Y[i] = -k * (y * cx - z1 * sx); Z[i] = y * sx + z1 * cx; }
-    for (i = 0; i < nc; i++) { var u = CP[3 * i], v = CP[3 * i + 1], w = CP[3 * i + 2], u1 = u * ca + w * sa, w1 = -u * sa + w * ca; X[np + i] = k * u1; Y[np + i] = -k * (v * cx - w1 * sx); Z[np + i] = v * sx + w1 * cx; }
-    var vis = [], shade = [], onF = [], nh = 0;
-    for (fi = 0; fi < 12; fi++) {                           // the faces that face us
-      var nx0 = sh.fn[fi * 3], ny0 = sh.fn[fi * 3 + 1], nz0 = sh.fn[fi * 3 + 2], nx = nx0 * ca + nz0 * sa, zz = -nx0 * sa + nz0 * ca, ny = ny0 * cx - zz * sx, nzz = ny0 * sx + zz * cx;
-      shade[fi] = Math.max(0, nx * LIGHT[0] + ny * LIGHT[1] + nzz * LIGHT[2]); onF[fi] = Math.max(0, Math.min(1, lit - rank[fi])) * (1 - ghost);
-      if (nzz > 0.02) { vis.push(fi); for (j = 0; j < per; j++) { HX[nh] = X[fi * per + j]; HY[nh] = Y[fi * per + j]; nh++; } }
+    if (o.glow > 0.02) halo(ctx, o, h, s, c.lum);
+    ctx.translate(o.x, o.y);
+    // Adjacent faces share the same projected edge up to the rounded corners.
+    for (i = 0; i < 20; i++) {
+      var v = mapply(M, DV[i]);
+      X[i] = v[0] * k; Y[i] = -v[1] * k;
+      HX[i] = X[i] * (1 - q); HY[i] = Y[i] * (1 - q);
     }
-    var caps = [];
-    for (vi = 0; vi < 20; vi++) {                           // the part of each corner patch that faces us (the patch is a bit of a ball: its points have z above 0)
-      var base0 = np + vi * capN, m = 0;
-      for (i = 0; i < capN; i++) {
-        var i0 = base0 + i, i1 = base0 + (i + 1) % capN, z0 = Z[i0], z1 = Z[i1];
-        if (z0 >= 0) { CAPX[vi * 16 + m] = X[i0]; CAPY[vi * 16 + m] = Y[i0]; m++; }
-        if ((z0 >= 0) !== (z1 >= 0)) { var tt = z0 / (z0 - z1); CAPX[vi * 16 + m] = X[i0] + (X[i1] - X[i0]) * tt; CAPY[vi * 16 + m] = Y[i0] + (Y[i1] - Y[i0]) * tt; m++; }
-      }
-      CAPK[vi] = m;
-      if (m >= 3) { caps.push(vi); for (j = 0; j < m; j++) { HX[nh] = CAPX[vi * 16 + j]; HY[nh] = CAPY[vi * 16 + j]; nh++; } }
+    var sil = roundedHull(k * INR * q), seams = new Path2D();
+    function tint(l, alpha) { return 'hsla(' + h + ',' + s + '%,' + l + '%,' + alpha + ')'; }
+    var shine = c.gloss * (1 - ghost);
+    var base = ctx.createLinearGradient(-r * 0.45, -r, r * 0.45, r);
+    base.addColorStop(0, tint(light ? 67 : 90, 0.9));
+    base.addColorStop(0.24, tint(light ? 96 : 98, 0.91));
+    base.addColorStop(0.47, tint(light ? 57 : 56, 0.86));
+    base.addColorStop(0.7, tint(light ? 74 : 83, 0.9));
+    base.addColorStop(1, tint(light ? 38 : 51, 0.78));
+    ctx.globalAlpha = al * (0.86 - 0.77 * ghost);
+    ctx.fillStyle = base; ctx.fill(sil);
+    ctx.save(); ctx.clip(sil);
+    for (i = 0; i < 12; i++) {
+      var n = mapply(M, DF[i].n);
+      if (n[2] <= 0) continue;
+      var sd = vdot(n, LIGHT), on = Math.max(0, Math.min(1, lit - RANK[axis][i])) * (1 - ghost);
+      var fx = k * INR * n[0], fy = -k * INR * n[1], fade = Math.min(1, n[2] * 8);
+      var path = roundedFace(DF[i].idx, q);
+      var l = light ? 89 + 7 * sd : 22 + 15 * sd;
+      l += on * (c.lum + (light ? 0 : 9) + 14 * sd - l);
+      var sat = Math.min(99, Math.round(s * (0.6 + 0.4 * on) + 8 * on));
+      var tone = 'hsl(' + Math.round(h + n[0] * 6) + ',' + sat + '%,';
+      var spec = Math.pow(Math.max(0, -0.35 * n[0] + 0.47 * n[1] + 0.81 * n[2]), 9) * shine;
+      ctx.globalAlpha = al * fade * (0.90 + 0.08 * on - 0.79 * ghost);
+      if (r > 10) {
+        var dx = (0.26 - 0.32 * n[0]) * r, dy = (0.54 - 0.17 * n[1]) * r;
+        var face = ctx.createLinearGradient(fx - dx, fy - dy, fx + dx, fy + dy);
+        face.addColorStop(0, tone + (l + (light ? 9 : 15) + 27 * spec) + '%)');
+        var band = 0.32 + 0.21 * n[0] + 0.12 * n[1];
+        face.addColorStop(band, tone + (l + (8 + 7 * n[1]) * shine + 14 * spec) + '%)');
+        face.addColorStop(band + 0.065, tone + (l + 2 + 7 * spec) + '%)');
+        face.addColorStop(0.82, tone + (l - (light ? 6 : 8)) + '%)');
+        face.addColorStop(1, tone + (l + 9 * shine) + '%)');
+        ctx.fillStyle = face;
+      } else ctx.fillStyle = tone + l + '%)';
+      ctx.fill(path);
+      seams.addPath(path);
     }
-    var sil = null;
-    if (gloss > 0 && nh > 2) {                              // one smoked-glass body behind the faces, and the outline to shade against
-      var hp = hull(nh); sil = new Path2D();
-      for (j = 0; j < hp.length; j++) { if (j) sil.lineTo(o.x + HX[hp[j]], o.y + HY[hp[j]]); else sil.moveTo(o.x + HX[hp[j]], o.y + HY[hp[j]]); }
-      sil.closePath(); ctx.fillStyle = bodyCol(c); ctx.fill(sil);
+    // Stroke all seams together so a shared edge receives just one coat.
+    ctx.globalAlpha = al * (1 - 0.38 * ghost);
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(0.8, r * 0.027);
+    ctx.strokeStyle = light ? tint(32, 0.58) : tint(97, 0.78);
+    ctx.stroke(seams);
+    if (r > 10 && shine > 0) {
+      ctx.globalAlpha = al * shine;
+      var wash = ctx.createRadialGradient(-r * 0.38, -r * 0.52, 0, -r * 0.38, -r * 0.52, r * 0.73);
+      wash.addColorStop(0, 'rgba(255,255,255,.58)');
+      wash.addColorStop(0.5, 'rgba(255,255,255,.16)');
+      wash.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = wash; ctx.fill(sil);
+      var edge = ctx.createRadialGradient(0, 0, r * 0.68, 0, 0, r * 1.08);
+      edge.addColorStop(0, tint(20, 0));
+      edge.addColorStop(0.66, tint(15, 0.24));
+      edge.addColorStop(1, tint(96, 0.79));
+      ctx.fillStyle = edge; ctx.fill(sil);
+      var glint = ctx.createRadialGradient(-0.43 * r, -0.63 * r, 0, -0.43 * r, -0.63 * r, 0.195 * r);
+      glint.addColorStop(0, '#fff'); glint.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = glint; ctx.beginPath();
+      ctx.ellipse(-0.43 * r, -0.63 * r, r * 0.19, r * 0.052, -0.57, 0, TAU); ctx.fill();
     }
-    ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(0.8, r * 0.035);
-    for (var ci = 0; ci < caps.length; ci++) {              // the corners first, so the lines of the faces lie over their edges
-      vi = caps[ci]; var mc = CAPK[vi], fx = 0, fy = 0, rf = 0, f3 = sh.cf[vi];
-      var cnx = sh.cn[vi * 3], cny = sh.cn[vi * 3 + 1], cnz = sh.cn[vi * 3 + 2], cxn = cnx * ca + cnz * sa, czz = -cnx * sa + cnz * ca, cyn = cny * cx - czz * sx, czn = cny * sx + czz * cx;
-      var sdc = Math.max(0, cxn * LIGHT[0] + cyn * LIGHT[1] + czn * LIGHT[2]), onC = (onF[f3[0]] + onF[f3[1]] + onF[f3[2]]) / 3;
-      ctx.beginPath();
-      for (j = 0; j < mc; j++) { var qx = o.x + CAPX[vi * 16 + j], qy = o.y + CAPY[vi * 16 + j]; if (j) ctx.lineTo(qx, qy); else ctx.moveTo(qx, qy); fx += qx; fy += qy; }
-      ctx.closePath(); fx /= mc; fy /= mc;
-      for (j = 0; j < mc; j++) { var d2 = Math.hypot(o.x + CAPX[vi * 16 + j] - fx, o.y + CAPY[vi * 16 + j] - fy); if (d2 > rf) rf = d2; }
-      ctx.fillStyle = dimFill(ctx, c, Math.min(1, sdc + 0.15), fx, fy, rf, r); ctx.fill();
-      if (onC > 0.01) { ctx.fillStyle = litFill(ctx, c, onC, Math.min(1, sdc + 0.15), fx, fy, rf, r); ctx.fill(); }
-    }
-    for (var vj = 0; vj < vis.length; vj++) {
-      fi = vis[vj];
-      var on = onF[fi], sd = shade[fi], base = fi * per, gx = 0, gy = 0, rg = 0;
-      ctx.beginPath();
-      for (j = 0; j < per; j++) { var px = o.x + X[base + j], py = o.y + Y[base + j]; if (j) ctx.lineTo(px, py); else ctx.moveTo(px, py); gx += px; gy += py; }
-      ctx.closePath(); gx /= per; gy /= per;
-      for (j = 0; j < per; j++) { var dg = Math.hypot(o.x + X[base + j] - gx, o.y + Y[base + j] - gy); if (dg > rg) rg = dg; }
-      ctx.fillStyle = dimFill(ctx, c, sd, gx, gy, rg, r); ctx.fill();
-      if (on > 0.01) { ctx.fillStyle = litFill(ctx, c, on, sd, gx, gy, rg, r); ctx.fill(); }
-      ctx.strokeStyle = edgeCol(c, sd);
-      ctx.beginPath();                                      // the straight edges, in full
-      for (j = 0; j < 5; j++) { var b0 = base + j * step; ctx.moveTo(o.x + X[b0], o.y + Y[b0]); ctx.lineTo(o.x + X[b0 + 1], o.y + Y[b0 + 1]); }
-      ctx.stroke();
-      ctx.globalAlpha = al * 0.45; ctx.beginPath();         // and the little arcs round the corners, fainter
-      for (j = 0; j < 5; j++) {
-        var b1 = base + j * step + 1; ctx.moveTo(o.x + X[b1], o.y + Y[b1]);
-        for (s = 1; s <= K; s++) ctx.lineTo(o.x + X[b1 + s], o.y + Y[b1 + s]);
-        var b2 = base + ((j + 1) % 5) * step; ctx.lineTo(o.x + X[b2], o.y + Y[b2]);
-      }
-      ctx.stroke(); ctx.globalAlpha = al;
-    }
-    if (gloss > 0 && sil) volume(ctx, c, sil, o, k, r);
+    ctx.restore();
+    var rim = ctx.createLinearGradient(-r * 0.5, -r, r * 0.5, r);
+    rim.addColorStop(0, light ? tint(46, 0.85) : '#ffffff');
+    rim.addColorStop(0.65, tint(light ? 28 : 74, 0.64));
+    rim.addColorStop(1, tint(light ? 38 : 92, 0.95));
+    ctx.globalAlpha = al * (1 - 0.5 * ghost);
+    ctx.strokeStyle = rim; ctx.lineWidth = Math.max(0.7, r * 0.024);
+    ctx.stroke(sil);
     ctx.restore();
   }
 
@@ -458,13 +455,25 @@
     ctx.lineCap = 'round';
     for (j = 0; j < LINKS.length; j++) {                    // the lines, fainter at the back
       var p = S[LINKS[j][0]], q = S[LINKS[j][1]], depth = (Math.min(p.z, q.z) + 1) / 2, both = Math.min(p.on, q.on);
-      ctx.lineWidth = Math.max(0.6, r * (0.02 + 0.02 * both));
-      ctx.strokeStyle = 'hsla(' + hue + ',' + Math.round(40 + 40 * both) + '%,' + (L ? Math.round(42 - 10 * both) : Math.round(82 + 8 * both)) + '%,' + ((0.07 + 0.3 * depth * depth + 0.4 * both * depth) * (1 - ghost * 0.5) * (L ? 1.5 : 1)).toFixed(3) + ')';
+      if (o.smallMark) {
+        ctx.lineWidth = r * 0.14;
+        ctx.strokeStyle = L ? '#3870bd' : '#93c4fd';
+        ctx.globalAlpha = al * (0.18 + 0.8 * depth * depth) * (L ? 1 : 0.85);
+      } else {
+        ctx.lineWidth = Math.max(0.6, r * (0.02 + 0.02 * both));
+        ctx.strokeStyle = 'hsla(' + hue + ',' + Math.round(40 + 40 * both) + '%,' + (L ? Math.round(42 - 10 * both) : Math.round(82 + 8 * both)) + '%,' + ((0.07 + 0.3 * depth * depth + 0.4 * both * depth) * (1 - ghost * 0.5) * (L ? 1.5 : 1)).toFixed(3) + ')';
+      }
       ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
     }
     S.sort(function (p, q) { return p.z - q.z; });
     for (i = 0; i < 12; i++) {                              // the stars: big and bright at the front
       var s = S[i], d = (s.z + 1) / 2, sz = r * (0.07 + 0.1 * d) * (1 + 0.5 * s.on), isOn = s.on > 0.02;
+      if (o.smallMark) {
+        ctx.fillStyle = L ? '#2354a1' : '#d4ebff';
+        ctx.globalAlpha = al * (0.42 + 0.56 * d);
+        ctx.beginPath(); ctx.arc(s.x, s.y, r * (0.1 + 0.09 * d), 0, TAU); ctx.fill();
+        continue;
+      }
       if (isOn || d > 0.3) {
         var g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, sz * (isOn ? 4.2 : 2.6));
         if (L) g.addColorStop(0, 'hsla(' + (isOn ? hue : 215) + ',' + (isOn ? Math.min(100, sat + 6) : 30) + '%,' + (isOn ? Math.max(40, lum - 6) : 40) + '%,' + ((isOn ? 0.55 * s.on : 0.14) * (0.4 + 0.6 * d)).toFixed(3) + ')');

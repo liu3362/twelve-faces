@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none" role="img" aria-label="星果">
+  <defs>
+    <linearGradient id="xg-bg-l" x1="20" y1="16" x2="236" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2F9FA" />
+      <stop offset="100%" stop-color="#DCF0F2" />
+    </linearGradient>
+    <linearGradient id="xg-fg-l" x1="60" y1="100" x2="196" y2="156" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#224C72" />
+      <stop offset="50%" stop-color="#255B7E" />
+      <stop offset="100%" stop-color="#24928B" />
+    </linearGradient>
+  </defs>
+
+  <circle cx="128" cy="128" r="128" fill="url(#xg-bg-l)" />
+
+
+  <g stroke="#92CFC9" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" opacity="0.65">
+    <polygon points="67.38,93 188.62,93 128,198" />
+    <polygon points="128,58 188.62,163 67.38,163" />
+  </g>
+
+
+  <g stroke="url(#xg-fg-l)" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round">
+    <polygon points="128,58 188.62,93 188.62,163 128,198 67.38,163 67.38,93" />
+    <line x1="128" y1="58" x2="128" y2="198" />
+    <line x1="67.38" y1="93" x2="188.62" y2="163" />
+    <line x1="188.62" y1="93" x2="67.38" y2="163" />
+  </g>
+
+
+  <g fill="url(#xg-fg-l)">
+    <circle cx="128" cy="58" r="12.5" />
+    <circle cx="188.62" cy="93" r="12.5" />
+    <circle cx="188.62" cy="163" r="12.5" />
+    <circle cx="128" cy="198" r="12.5" />
+    <circle cx="67.38" cy="163" r="12.5" />
+    <circle cx="67.38" cy="93" r="12.5" />
+    <circle cx="128" cy="128" r="12.5" />
+  </g>
+</svg>

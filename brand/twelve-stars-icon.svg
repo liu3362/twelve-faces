@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Twelve Stars</title>
+  <!-- Dodeca.paint · style E · smallMark · spin pi/5 -->
+  <style>
+    :root { color: #2354a1 }
+    .links { stroke: #3870bd }
+    @media (prefers-color-scheme: dark) {
+      :root { color: #d4ebff }
+      .links { stroke: #93c4fd; opacity: .85 }
+    }
+  </style>
+  <defs>
+    <radialGradient id="sky" fx=".35" fy=".325">
+      <stop stop-color="hsl(215,60%,60%)" stop-opacity=".1"/>
+      <stop offset="1" stop-color="hsl(215,60%,50%)" stop-opacity=".02"/>
+    </radialGradient>
+  </defs>
+  <circle cx="16" cy="16" r="14.122" fill="url(#sky)"/>
+  <g class="links" fill="none" stroke-width="1.747" stroke-linecap="round">
+    <path stroke-opacity="0.18" d="M16 28.394L16 15.487M28.013 19.671L16 15.487M16 15.487L3.987 19.671M16 15.487L8.575 5.558M16 15.487L23.425 5.558"/>
+    <path stroke-opacity="0.234" d="M16 28.394L23.425 26.442M16 28.394L8.575 26.442M16 28.394L28.013 19.671M16 28.394L3.987 19.671"/>
+    <path stroke-opacity="0.239" d="M23.425 26.442L28.013 19.671M8.575 26.442L3.987 19.671M28.013 19.671L28.013 12.329M28.013 19.671L23.425 5.558M3.987 12.329L3.987 19.671M3.987 19.671L8.575 5.558"/>
+    <path stroke-opacity="0.247" d="M28.013 12.329L23.425 5.558M3.987 12.329L8.575 5.558M16 3.606L8.575 5.558M16 3.606L23.425 5.558M8.575 5.558L23.425 5.558"/>
+    <path stroke-opacity="0.584" d="M23.425 26.442L8.575 26.442M23.425 26.442L16 16.513M23.425 26.442L28.013 12.329M8.575 26.442L16 16.513M8.575 26.442L3.987 12.329"/>
+    <path stroke-opacity="0.605" d="M16 16.513L28.013 12.329M16 16.513L3.987 12.329M28.013 12.329L16 3.606M3.987 12.329L16 3.606"/>
+    <path stroke-opacity="0.618" d="M16 16.513L16 3.606"/>
+  </g>
+  <g fill="currentColor">
+    <circle cx="16" cy="15.487" r="1.248" opacity="0.42"/>
+    <circle cx="16" cy="28.394" r="1.54" opacity="0.566"/>
+    <circle cx="28.013" cy="19.671" r="1.553" opacity="0.572"/>
+    <circle cx="3.987" cy="19.671" r="1.553" opacity="0.572"/>
+    <circle cx="8.575" cy="5.558" r="1.573" opacity="0.582"/>
+    <circle cx="23.425" cy="5.558" r="1.573" opacity="0.582"/>
+    <circle cx="8.575" cy="26.442" r="2.046" opacity="0.818"/>
+    <circle cx="23.425" cy="26.442" r="2.046" opacity="0.818"/>
+    <circle cx="28.013" cy="12.329" r="2.066" opacity="0.828"/>
+    <circle cx="3.987" cy="12.329" r="2.066" opacity="0.828"/>
+    <circle cx="16" cy="3.606" r="2.079" opacity="0.834"/>
+    <circle cx="16" cy="16.513" r="2.371" opacity="0.98"/>
+  </g>
+</svg>

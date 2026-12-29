@@ -1,0 +1,63 @@
+/* Study colours and fonts, also used by the shared settings dialog. */
+@property --h { syntax: '<number>'; inherits: true; initial-value: 215; }
+:root {
+  --h: 215;
+  transition: --h .7s ease;
+  --bg: hsl(var(--h) 24% 94%);
+  --panel: hsl(var(--h) 30% 99% / .88);
+  --pop: hsl(var(--h) 30% 99%);
+  --fg: hsl(var(--h) 30% 12%);
+  --muted: hsl(var(--h) 14% 36%);
+  --rest: hsl(var(--h) 14% 30%);
+  --line: hsl(var(--h) 22% 80%);
+  --soft: hsl(var(--h) 45% 90%);
+  --accent: hsl(var(--h) 58% 36%);
+  --accent-fg: hsl(var(--h) 40% 98%);
+  --grid: hsl(var(--h) 40% 45% / .14);
+  --shadow: hsl(var(--h) 40% 15% / .34);
+  --over: hsl(28 88% 52%);
+  /* CJK fonts follow the page language (set from the language pack): Japanese, Korean and Traditional
+     Chinese need their own fonts, or characters show up in the wrong regional shapes */
+  --f-cjk: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC";
+  --f-cjk-serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun";
+  --f-sans: "Bricolage Grotesque", var(--f-cjk), system-ui, sans-serif;
+  --f-serif: var(--f-cjk-serif), serif;
+  --f-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, var(--f-cjk), monospace;
+  --f-body: system-ui, -apple-system, var(--f-cjk), sans-serif;
+  --f-head: var(--f-sans);
+}
+:root:lang(zh-TW) { --f-cjk: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC"; --f-cjk-serif: "Songti TC", "PMingLiU", "Noto Serif TC"; }
+:root:lang(ja) { --f-cjk: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans JP"; --f-cjk-serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP"; }
+:root:lang(ko) { --f-cjk: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR"; --f-cjk-serif: "AppleMyungjo", "Batang", "Noto Serif KR"; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: hsl(var(--h) 20% 9%);
+    --panel: hsl(var(--h) 18% 13% / .88);
+    --pop: hsl(var(--h) 18% 14%);
+    --fg: hsl(var(--h) 25% 92%);
+    --muted: hsl(var(--h) 12% 68%);
+    --rest: hsl(var(--h) 12% 68%);
+    --line: hsl(var(--h) 14% 25%);
+    --soft: hsl(var(--h) 22% 20%);
+    --accent: hsl(var(--h) 65% 68%);
+    --accent-fg: hsl(var(--h) 40% 10%);
+    --grid: hsl(var(--h) 50% 70% / .1);
+    --shadow: hsl(0 0% 0% / .6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: hsl(var(--h) 20% 9%);
+  --panel: hsl(var(--h) 18% 13% / .88);
+  --pop: hsl(var(--h) 18% 14%);
+  --fg: hsl(var(--h) 25% 92%);
+  --muted: hsl(var(--h) 12% 68%);
+  --rest: hsl(var(--h) 12% 68%);
+  --line: hsl(var(--h) 14% 25%);
+  --soft: hsl(var(--h) 22% 20%);
+  --accent: hsl(var(--h) 65% 68%);
+  --accent-fg: hsl(var(--h) 40% 10%);
+  --grid: hsl(var(--h) 50% 70% / .1);
+  --shadow: hsl(0 0% 0% / .6);
+  color-scheme: dark;
+}

@@ -1,67 +1,4 @@
   /* Layout: the big die is the only navigation (which room you are in). Inside each room a small second die sets a focus timer: flip it and it starts. Hue, paper pattern, heading face and Claude's teaching voice follow the room. */
-  @property --h { syntax: '<number>'; inherits: true; initial-value: 215; }
-  :root {
-    --h: 215;
-    transition: --h .7s ease;
-    --bg: hsl(var(--h) 24% 94%);
-    --panel: hsl(var(--h) 30% 99% / .88);
-    --pop: hsl(var(--h) 30% 99%);
-    --fg: hsl(var(--h) 30% 12%);
-    --muted: hsl(var(--h) 14% 36%);
-    --rest: hsl(var(--h) 14% 30%);
-    --line: hsl(var(--h) 22% 80%);
-    --soft: hsl(var(--h) 45% 90%);
-    --accent: hsl(var(--h) 58% 36%);
-    --accent-fg: hsl(var(--h) 40% 98%);
-    --grid: hsl(var(--h) 40% 45% / .14);
-    --shadow: hsl(var(--h) 40% 15% / .34);
-    --over: hsl(28 88% 52%);
-    /* CJK fonts follow the page language (set from the language pack): Japanese, Korean and Traditional
-       Chinese need their own fonts, or characters show up in the wrong regional shapes */
-    --f-cjk: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC";
-    --f-cjk-serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun";
-    --f-sans: "Bricolage Grotesque", var(--f-cjk), system-ui, sans-serif;
-    --f-serif: var(--f-cjk-serif), serif;
-    --f-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, var(--f-cjk), monospace;
-    --f-body: system-ui, -apple-system, var(--f-cjk), sans-serif;
-    --f-head: var(--f-sans);
-  }
-  :root:lang(zh-TW) { --f-cjk: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC"; --f-cjk-serif: "Songti TC", "PMingLiU", "Noto Serif TC"; }
-  :root:lang(ja) { --f-cjk: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans JP"; --f-cjk-serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP"; }
-  :root:lang(ko) { --f-cjk: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR"; --f-cjk-serif: "AppleMyungjo", "Batang", "Noto Serif KR"; }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: hsl(var(--h) 20% 9%);
-      --panel: hsl(var(--h) 18% 13% / .88);
-      --pop: hsl(var(--h) 18% 14%);
-      --fg: hsl(var(--h) 25% 92%);
-      --muted: hsl(var(--h) 12% 68%);
-      --rest: hsl(var(--h) 12% 68%);
-      --line: hsl(var(--h) 14% 25%);
-      --soft: hsl(var(--h) 22% 20%);
-      --accent: hsl(var(--h) 65% 68%);
-      --accent-fg: hsl(var(--h) 40% 10%);
-      --grid: hsl(var(--h) 50% 70% / .1);
-      --shadow: hsl(0 0% 0% / .6);
-      color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: hsl(var(--h) 20% 9%);
-    --panel: hsl(var(--h) 18% 13% / .88);
-    --pop: hsl(var(--h) 18% 14%);
-    --fg: hsl(var(--h) 25% 92%);
-    --muted: hsl(var(--h) 12% 68%);
-    --rest: hsl(var(--h) 12% 68%);
-    --line: hsl(var(--h) 14% 25%);
-    --soft: hsl(var(--h) 22% 20%);
-    --accent: hsl(var(--h) 65% 68%);
-    --accent-fg: hsl(var(--h) 40% 10%);
-    --grid: hsl(var(--h) 50% 70% / .1);
-    --shadow: hsl(0 0% 0% / .6);
-    color-scheme: dark;
-  }
-
   body[data-space="chinese"], body[data-space="history"] { --f-head: var(--f-serif); }
   body[data-space="math"], body[data-space="physics"], body[data-space="chemistry"], body[data-space="coding"] { --f-head: var(--f-mono); }
 
@@ -105,7 +42,14 @@
   }
 
   .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .brand { color: inherit; text-decoration: none; font: 700 18px/1.2 var(--f-sans); letter-spacing: .03em; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 100 auto; }
+  /* Keep the mark visible; the name wraps out of view only if it won't fit in full. */
+  .brand {
+    --mark: 30px;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: 0 100 auto;
+    height: var(--mark); min-width: var(--mark); overflow: hidden; white-space: nowrap;
+    color: inherit; text-decoration: none; font: 700 18px/1.2 var(--f-sans); letter-spacing: .03em;
+  }
+  .brand-stars { width: var(--mark); height: var(--mark); flex: none; }
   .bar-r { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 0 1 auto; }
   /* longer languages: when the timer pill shows up, the app name gives way first, then the pill shortens */
   .bar-r .pill { min-width: 0; flex: 0 1 auto; display: inline-flex; align-items: center; white-space: pre; overflow: hidden; }
@@ -114,18 +58,22 @@
   .pill > .pw { flex: 0 1 auto; min-width: 1.5em; overflow: hidden; text-overflow: ellipsis; }
   .bar-r .gear, .bar-r .all { flex: 0 0 auto; }
   @media (max-width: 480px) {
+    .brand { --mark: 24px; font-size: 15px; gap: 5px; }
     .bar-r .gear, .bar-r .all summary { padding-inline: 9px; }
     /* the All-subjects list hangs from the whole header, so it stays on screen wherever its button ends up */
     .bar { position: relative; }
     .all { position: static; }
     .all-list { max-width: 100%; box-sizing: border-box; }
     .bar { gap: 6px; }
-    .bar-r { gap: 6px; }
+    .bar-r { gap: 6px; flex-shrink: 0; }
     .bar:has(.pill:not([hidden])) .brand { display: none; }
     .bar:has(.pill:not([hidden])) { justify-content: flex-end; }
     /* if the pill still doesn't fit next to the buttons, it moves to its own line instead of being cut */
     .bar:has(.pill:not([hidden])) .bar-r { flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
     .bar:has(.pill:not([hidden])) .pill { order: 3; }
+  }
+  @media (max-width: 355px) {
+    .bar-r .gear, .bar-r .all summary { padding-inline: 5px; font-size: 12px; }
   }
   .pill { appearance: none; border: 1px solid var(--accent); background: var(--soft); color: var(--fg); border-radius: 999px; padding: 5px 12px; font: 500 13px/1.2 var(--f-mono); font-variant-numeric: tabular-nums; cursor: pointer; white-space: nowrap; }
   .pill.done { animation: blink 1s steps(2, jump-none) infinite; }
@@ -198,9 +146,6 @@
   textarea, input[type="text"] { font: 15px/1.5 var(--f-body); color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; width: 100%; box-sizing: border-box; min-width: 0; }
   textarea { resize: vertical; }
   textarea:focus, input[type="text"]:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
-  .btn { appearance: none; border: 0; background: var(--accent); color: var(--accent-fg); border-radius: 10px; padding: 0 18px; height: 42px; font: 600 15px/1 var(--f-body); cursor: pointer; flex: none; }
-  .btn.alt { background: transparent; color: var(--fg); border: 1px solid var(--line); }
-  .btn:disabled { opacity: .45; cursor: default; }
 
   .todo-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
   .todo-list li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
@@ -218,7 +163,7 @@
   .goal-row input[type="number"], .plan-ask input[type="number"] { width: 84px; font: 500 15px/1.4 var(--f-mono); color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; box-sizing: border-box; }
   .goal-row input[type="number"]:focus, .plan-ask input[type="number"]:focus { outline: 2px solid var(--accent); border-color: transparent; }
   .goal-row .hint { color: var(--muted); font-size: 12px; }
-  .btn.sm { height: 36px; padding: 0 14px; }
+
   .today-sum { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
   /* Today's rows share one set of columns: the name column is as wide as the longest name, up to 42% of the card;
      longer names are cut with "…" (full name on hover). So names never run into the bars, and every bar starts at the same x. */
@@ -272,51 +217,6 @@
   .ai-line { margin: -2px 0 10px; font-size: 12px; color: var(--muted); }
   .linkish { appearance: none; border: 0; background: none; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
   .gear { appearance: none; border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; font: 13px/1.2 var(--f-body); background: var(--panel); color: var(--fg); cursor: pointer; white-space: nowrap; }
-  .settings { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: var(--pop); color: var(--fg); box-sizing: border-box; }
-  .settings::backdrop { background: hsl(0 0% 0% / .4); }
-  .set-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 6px; position: sticky; top: -16px; background: var(--pop); padding: 4px 0; z-index: 1; }
-  .set-head h2 { margin: 0; font: 700 18px/1.3 var(--f-body); }
-  .set-intro, .set-more p { font-size: 13px; color: var(--muted); margin: 0 0 12px; line-height: 1.6; }
-  .prov-list { display: flex; flex-direction: column; gap: 10px; }
-  .prov { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
-  .prov.on { border-color: var(--accent); }
-  .prov-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .prov-name { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 4px; cursor: pointer; }
-  .prov-move { display: flex; gap: 4px; }
-  .prov-info { margin: 4px 0 8px; font-size: 12px; color: var(--muted); }
-  .prov-info a { color: var(--accent); }
-  .prov-row { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; }
-  .prov-row input { min-width: 0; height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: var(--panel); color: var(--fg); font: 13px var(--f-mono); }
-  .prov-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .prov-res { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
-  .prov-res.ok { color: var(--accent); }
-  .prov-res.bad { color: hsl(5 70% 48%); }
-  .mini { appearance: none; border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 7px; padding: 4px 10px; font: 12px/1.3 var(--f-body); cursor: pointer; }
-  .mini:disabled { opacity: .35; cursor: default; }
-  .set-more { margin-top: 14px; }
-  .set-more summary { cursor: pointer; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
-  .set-btns { display: flex; gap: 8px; flex-wrap: wrap; }
-  .btn.file { display: inline-flex; align-items: center; }
-
-  /* ---- identity picker ---- */
-  .set-sec { margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-  .set-sec h3, .set-h3 { margin: 4px 0 8px; font: 700 15px/1.3 var(--f-body); }
-  .who { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
-  .who-opt { border: 1px solid var(--line); border-radius: 10px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .who-opt.on { border-color: var(--accent); background: var(--soft); }
-  .who-opt input { position: absolute; opacity: 0; pointer-events: none; }
-  .who-opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .who-opt b { font-size: 15px; }
-  .who-opt small { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
-  .set-names summary { cursor: pointer; font-size: 13px; color: var(--accent); margin-bottom: 8px; }
-  .set-note { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
-  .names { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
-  .names input { min-width: 0; height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; background: var(--panel); color: var(--fg); font: 14px var(--f-body); }
-  .set-sec > .set-btns { margin-top: 4px; }
-  @media (max-width: 420px) { .who { grid-template-columns: minmax(0, 1fr); } .who-opt { flex-direction: row; align-items: baseline; gap: 8px; } }
-  .fb-link { display: inline-flex; align-items: center; text-decoration: none; }
-  .fb-link[hidden] { display: none; }
-
   /* ---- bookshelf (inside the all-subjects popover) ---- */
   .all-list .shelf { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 8px; }
   .all-list .shelf-h { width: 100%; font-size: 12px; color: var(--muted); }
@@ -324,11 +224,6 @@
   .all-list .shelf .shelf-add { border-style: dashed; color: var(--accent); }
 
   /* ---- maker: build a die with the AI ---- */
-  .who-opt { position: relative; }
-  .who-opt.mine { border-style: dashed; }
-  .who-opt.mine.on { border-style: solid; }
-  .who-del { align-self: flex-start; margin-top: 4px; }
-  .who-opt small { padding-right: 2px; }
   .mk-msg { font-size: 13px; color: var(--muted); margin: 8px 0 0; min-height: 1em; }
   .mk-msg.bad { color: hsl(5 70% 48%); }
   .mk-out { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
@@ -351,11 +246,6 @@
   .think::before { content: "○ "; }
   .think[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); color: var(--accent); }
   .think[aria-pressed="true"]::before { content: "● "; }
-
-  /* ---- language picker ---- */
-  .langs { display: flex; gap: 8px; flex-wrap: wrap; }
-  .lang-opt { appearance: none; border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 999px; padding: 7px 16px; font: 600 14px/1.2 var(--f-body); cursor: pointer; }
-  .lang-opt[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); color: var(--accent); }
 
   /* ---- Beyond today: a road from the future down to you ---- */
   .future { position: fixed; z-index: 40; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); box-sizing: border-box; background: var(--pop); color: var(--fg);

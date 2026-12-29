@@ -85,7 +85,9 @@ css/home.css      home page layout and themes
 js/home.js        example goals, preferences and handoff to the planner
 js/home-art.js    interactive stairs, subject die and orbiting crystals on the home page
 study.html        the study with the subject die and focus timer
-icon.svg          the tab icon (a line-drawn dodecahedron)
+js/brand.js       the animated Twelve Stars logo in the study header
+icon.svg          transparent logo for the home header and browser tab (B)
+brand/            light and dark badges (A) and Twelve Stars assets for presentations, avatars and print
 css/app.css       styles
 js/i18n.js        translations: code only uses keys; text comes from the current language pack
 locales/*.js      language packs: en, zh, zh-TW, ja, ko, es, pt-BR, fr (subjects, teaching styles and AI prompts live here too)

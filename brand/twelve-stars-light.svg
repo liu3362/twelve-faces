@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
+  <title>Twelve Stars · For light backgrounds</title>
+  <!-- Dodeca.paint · style E · spin pi/5 · unlit -->
+  <defs>
+    <radialGradient id="sky" fx=".35" fy=".325">
+      <stop offset="0" stop-color="#5c8fd6" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#3373cc" stop-opacity="0.02"/>
+    </radialGradient>
+    <radialGradient id="halo">
+      <stop offset="0" stop-color="#476185"/>
+      <stop offset="1" stop-color="#75a8f0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="500" cy="500" r="401.7203" fill="url(#sky)"/>
+  <g fill="none" stroke="#406496" stroke-linecap="round" stroke-width="7.1">
+    <path stroke-opacity="0.135" d="M500 852.5427L711.1969 797.0249"/>
+    <path stroke-opacity="0.135" d="M500 852.5427L288.8031 797.0249"/>
+    <path stroke-opacity="0.135" d="M500 852.5427L841.7237 604.43"/>
+    <path stroke-opacity="0.105" d="M500 852.5427L500 485.3997"/>
+    <path stroke-opacity="0.135" d="M500 852.5427L158.2763 604.43"/>
+    <path stroke-opacity="0.332" d="M711.1969 797.0249L288.8031 797.0249"/>
+    <path stroke-opacity="0.138" d="M711.1969 797.0249L841.7237 604.43"/>
+    <path stroke-opacity="0.332" d="M711.1969 797.0249L500 514.6003"/>
+    <path stroke-opacity="0.332" d="M711.1969 797.0249L841.7237 395.57"/>
+    <path stroke-opacity="0.332" d="M288.8031 797.0249L500 514.6003"/>
+    <path stroke-opacity="0.332" d="M288.8031 797.0249L158.2763 395.57"/>
+    <path stroke-opacity="0.138" d="M288.8031 797.0249L158.2763 604.43"/>
+    <path stroke-opacity="0.138" d="M841.7237 604.43L841.7237 395.57"/>
+    <path stroke-opacity="0.105" d="M841.7237 604.43L500 485.3997"/>
+    <path stroke-opacity="0.138" d="M841.7237 604.43L711.1969 202.9751"/>
+    <path stroke-opacity="0.344" d="M500 514.6003L841.7237 395.57"/>
+    <path stroke-opacity="0.344" d="M500 514.6003L158.2763 395.57"/>
+    <path stroke-opacity="0.351" d="M500 514.6003L500 147.4573"/>
+    <path stroke-opacity="0.344" d="M841.7237 395.57L500 147.4573"/>
+    <path stroke-opacity="0.143" d="M841.7237 395.57L711.1969 202.9751"/>
+    <path stroke-opacity="0.138" d="M158.2763 395.57L158.2763 604.43"/>
+    <path stroke-opacity="0.344" d="M158.2763 395.57L500 147.4573"/>
+    <path stroke-opacity="0.143" d="M158.2763 395.57L288.8031 202.9751"/>
+    <path stroke-opacity="0.105" d="M500 485.3997L158.2763 604.43"/>
+    <path stroke-opacity="0.105" d="M500 485.3997L288.8031 202.9751"/>
+    <path stroke-opacity="0.105" d="M500 485.3997L711.1969 202.9751"/>
+    <path stroke-opacity="0.138" d="M158.2763 604.43L288.8031 202.9751"/>
+    <path stroke-opacity="0.143" d="M500 147.4573L288.8031 202.9751"/>
+    <path stroke-opacity="0.143" d="M500 147.4573L711.1969 202.9751"/>
+    <path stroke-opacity="0.143" d="M288.8031 202.9751L711.1969 202.9751"/>
+  </g>
+  <g>
+    <circle cx="500" cy="485.3997" r="12.4309" fill="#3f5b83" fill-opacity="0.3"/>
+    <circle cx="500" cy="852.5427" r="17.0451" fill="#3f5b83" fill-opacity="0.404"/>
+    <circle cx="841.7237" cy="604.43" r="17.2444" fill="#3f5b83" fill-opacity="0.409"/>
+    <circle cx="158.2763" cy="604.43" r="17.2444" fill="#3f5b83" fill-opacity="0.409"/>
+    <circle cx="288.8031" cy="202.9751" r="17.567" fill="#3f5b83" fill-opacity="0.416"/>
+    <circle cx="711.1969" cy="202.9751" r="17.567" fill="#3f5b83" fill-opacity="0.416"/>
+    <circle cx="288.8031" cy="797.0249" r="130.1716" fill="url(#halo)" fill-opacity="0.116"/>
+    <circle cx="288.8031" cy="797.0249" r="25.033" fill="#3f5b83" fill-opacity="0.584"/>
+    <circle cx="711.1969" cy="797.0249" r="130.1716" fill="url(#halo)" fill-opacity="0.116"/>
+    <circle cx="711.1969" cy="797.0249" r="25.033" fill="#3f5b83" fill-opacity="0.584"/>
+    <circle cx="841.7237" cy="395.57" r="131.8489" fill="url(#halo)" fill-opacity="0.117"/>
+    <circle cx="841.7237" cy="395.57" r="25.3556" fill="#3f5b83" fill-opacity="0.591"/>
+    <circle cx="158.2763" cy="395.57" r="131.8489" fill="url(#halo)" fill-opacity="0.117"/>
+    <circle cx="158.2763" cy="395.57" r="25.3556" fill="#3f5b83" fill-opacity="0.591"/>
+    <circle cx="500" cy="147.4573" r="132.8855" fill="url(#halo)" fill-opacity="0.118"/>
+    <circle cx="500" cy="147.4573" r="25.5549" fill="#3f5b83" fill-opacity="0.596"/>
+    <circle cx="500" cy="514.6003" r="156.8795" fill="url(#halo)" fill-opacity="0.14"/>
+    <circle cx="500" cy="514.6003" r="30.1691" fill="#3f5b83" fill-opacity="0.7"/>
+  </g>
+</svg>

@@ -2,6 +2,54 @@
 (function () {
   'use strict';
   var dlg = document.getElementById('settings');
+  // Shared markup stays available when the static pages are opened offline.
+  dlg.innerHTML = `
+  <form method="dialog" class="set-head">
+    <h2 id="settingsTitle" data-i18n="set.title"></h2>
+    <button class="btn sm" value="close" data-i18n="set.done"></button>
+  </form>
+  <section class="set-sec">
+    <h3 data-i18n="set.lang"></h3>
+    <div class="langs" id="langPick" role="group" data-i18n-aria-label="set.lang"></div>
+  </section>
+  <section class="set-sec">
+    <h3 data-i18n="set.theme"></h3>
+    <div class="langs" id="themePick" role="group" data-i18n-aria-label="set.theme"></div>
+    <p class="set-note" data-i18n="set.themeNote"></p>
+  </section>
+  <section class="set-sec">
+    <h3 data-i18n="shelf.head"></h3>
+    <p class="set-note" data-i18n="shelf.note"></p>
+    <div class="who" id="whoPick"></div>
+    <div class="set-btns"><button class="btn alt sm" id="mkOpen" type="button" data-i18n="shelf.newLong"></button></div>
+    <details class="set-names">
+      <summary data-i18n="names.summary"></summary>
+      <p class="set-note" data-i18n="names.note"></p>
+      <div class="names" id="nameList"></div>
+      <div class="set-btns"><button class="btn alt sm" id="nameReset" type="button" data-i18n="names.reset"></button></div>
+    </details>
+    <div class="set-btns"><button class="btn sm" id="whoApply" type="button" hidden data-i18n="who.apply"></button></div>
+  </section>
+  <section class="set-sec set-fb">
+    <h3 data-i18n="fb.title"></h3>
+    <p class="set-note" data-i18n="fb.note"></p>
+    <div class="set-btns"><a class="btn alt sm fb-link" id="fbLink" target="_blank" rel="noopener" data-i18n="fb.btn"></a></div>
+    <p class="set-note" id="fbHint" hidden data-i18n="fb.hint"></p>
+  </section>
+  <h3 class="set-h3" data-i18n="ai.head"></h3>
+  <p class="set-intro" data-i18n="ai.intro"></p>
+  <div id="provList" class="prov-list"></div>
+  <details class="set-more">
+    <summary data-i18n="bk.summary"></summary>
+    <p data-i18n="bk.note"></p>
+    <div class="set-btns">
+      <button class="btn alt sm" id="bkOut" type="button" data-i18n="bk.out"></button>
+      <label class="btn alt sm file"><span data-i18n="bk.in"></span><input type="file" id="bkIn" accept="application/json,.json" hidden></label>
+      <button class="btn alt sm" id="clrKeys" type="button" data-i18n="bk.clear"></button>
+    </div>
+  </details>
+`;
+  I18N.apply(dlg);
   var list = document.getElementById('provList');
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
@@ -138,10 +186,19 @@
     });
   }
 
-  function open() { renderLangs(); renderTheme(); renderFeedback(); pick = PROFILES.currentId(); draft = null; renderWho(); dirty(); render(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
+  function open() {
+    if (dlg.open) return;
+    renderLangs(); renderTheme(); renderFeedback();
+    pick = PROFILES.currentId(); draft = null;
+    renderWho(); dirty(); render();
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  }
   window.openSettings = open;
-  if (location.hash === '#settings') {
+  function openFromHash() {
+    if (location.hash !== '#settings') return;
     history.replaceState(null, '', location.pathname + location.search);
     open();
   }
+  window.addEventListener('hashchange', openFromHash);
+  openFromHash();
 })();

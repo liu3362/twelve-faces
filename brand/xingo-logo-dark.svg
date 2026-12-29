@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none" role="img" aria-label="星果">
+  <defs>
+    <linearGradient id="xg-bg-d" x1="20" y1="16" x2="236" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#08111E" />
+      <stop offset="56%" stop-color="#0B1F2E" />
+      <stop offset="100%" stop-color="#0E333E" />
+    </linearGradient>
+    <radialGradient id="xg-halo-d" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#199E96" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#0E333E" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="xg-fg-d" x1="128" y1="56" x2="128" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="44%" stop-color="#C8F7FA" />
+      <stop offset="76%" stop-color="#4ECBF8" />
+      <stop offset="100%" stop-color="#2EB5F4" />
+    </linearGradient>
+    <filter id="xg-glow" filterUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <circle cx="128" cy="128" r="128" fill="url(#xg-bg-d)" />
+  <circle cx="128" cy="128" r="128" fill="url(#xg-halo-d)" />
+
+
+  <g stroke="#227A72" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" opacity="0.62">
+    <polygon points="67.38,93 188.62,93 128,198" />
+    <polygon points="128,58 188.62,163 67.38,163" />
+  </g>
+
+  <g filter="url(#xg-glow)">
+    <g stroke="url(#xg-fg-d)" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round">
+      <polygon points="128,58 188.62,93 188.62,163 128,198 67.38,163 67.38,93" />
+      <line x1="128" y1="58" x2="128" y2="198" />
+      <line x1="67.38" y1="93" x2="188.62" y2="163" />
+      <line x1="188.62" y1="93" x2="67.38" y2="163" />
+    </g>
+    <g fill="url(#xg-fg-d)">
+      <circle cx="128" cy="58" r="12.5" />
+      <circle cx="188.62" cy="93" r="12.5" />
+      <circle cx="188.62" cy="163" r="12.5" />
+      <circle cx="128" cy="198" r="12.5" />
+      <circle cx="67.38" cy="163" r="12.5" />
+      <circle cx="67.38" cy="93" r="12.5" />
+      <circle cx="128" cy="128" r="12.5" />
+    </g>
+  </g>
+</svg>

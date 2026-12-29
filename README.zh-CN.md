@@ -85,7 +85,9 @@ css/home.css      首页布局与主题
 js/home.js        示例目标、偏好设置、把目标传给规划页
 js/home-art.js    首页交互，逐级点亮阶梯、转动科目十二面体、联动星图中的晶体与轨道
 study.html        书房，包含科目十二面体与专注计时器
-icon.svg          网页图标（线条十二面体）
+js/brand.js       书房顶栏的动态标志，使用 E · 十二星
+icon.svg          首页顶栏和浏览器标签页的透明标志（B 版）
+brand/            A 版浅色和深色徽章、十二星动图、头像及印刷用矢量图
 css/app.css       样式
 js/i18n.js        多语言：代码里只写 key，运行时按当前语言取文案
 locales/*.js      语言包：en、zh、zh-TW、ja、ko、es、pt-BR、fr（科目、讲解风格、AI 提示词都在语言包里）

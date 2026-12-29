@@ -266,7 +266,6 @@ window.StudyShelf = (function () {
   if (active) {
     document.body.classList.add('library-open');
     $('library').hidden = false;
-    crystal($('lib-icon'));
     window.switchLang = lang => { I18N.setLang(lang); location.reload(); };
     window.switchDie = pid => { PROFILES.setProfile(pid); location.assign('study.html?focus=1'); };
     $('lib-theme').onclick = Theme.toggle;

@@ -70,11 +70,11 @@ I18N.add('zh', {
   'job.starter':'入门实战版','job.pro':'在岗进阶版','job.count':'12 项核心技能',
   'job.books':'实战任务','job.courses':'必备工具','job.order':'上手顺序','job.die':'拖动旋转，点选技能查看任务和工具，方向键切换技能',
   'job.unit':'技能','job.first':'第 {n} 项技能','job.start':'开始练习 →','job.tutorial':'查找实操教程','job.resume':'继续练习 →',
-  'job.title':'岗位能力书架','job.subtitle':'每个岗位 12 项核心技能，配有实战任务和常用工具',
+  'job.title':'岗位能力图谱','job.subtitle':'每个岗位 12 项核心技能，配有实战任务和常用工具',
   'job.empty':'从下方挑一个岗位，开始第一项练习',
   'job.filter':'岗位分类','job.categories':JOB_PRESET_CATEGORIES.map(item => item.label),
   'job.disclaimer':JOB_PRESET_DISCLAIMER,'job.custom':'没找到所需岗位？用 AI 定制 →','job.saved':'已在书桌 ✓',
-  'job.back':'返回岗位书架'
+  'job.back':'返回岗位能力图谱'
 });
 I18N.add('en', {
   'job.makerIntro':'Turn the skills and daily tasks of a job into 12 things you can practise.',

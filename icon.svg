@@ -1,1 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-linejoin="round" stroke-linecap="round"><style>g{stroke:#2b3440}@media (prefers-color-scheme:dark){g{stroke:#e8ebf0}}</style><g stroke-width="1.6"><polygon points="12.0,1.6 18.11,3.59 21.89,8.79 21.89,15.21 18.11,20.41 12.0,22.4 5.89,20.41 2.11,15.21 2.11,8.79 5.89,3.59"/><polygon points="12.0,5.57 18.11,10.01 15.78,17.2 8.22,17.2 5.89,10.01"/><path d="M12.0 5.57L12.0 1.6M18.11 10.01L21.89 8.79M15.78 17.2L18.11 20.41M8.22 17.2L5.89 20.41M5.89 10.01L2.11 8.79"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="32 32 192 192" width="28" height="28" fill="none" role="img" aria-label="星果">
+  <style>
+    .xg-fg { stroke: #225478; }
+    .xg-dot { fill: #225478; }
+    .xg-accent { fill: #23968C; }
+
+    @media (prefers-color-scheme: dark) {
+      .xg-fg { stroke: #E6F8FC; }
+      .xg-dot { fill: #FFFFFF; }
+      .xg-accent { fill: #38BDF8; }
+    }
+    :root.dark .xg-fg, [data-theme="dark"] .xg-fg { stroke: #E6F8FC; }
+    :root.dark .xg-dot, [data-theme="dark"] .xg-dot { fill: #FFFFFF; }
+    :root.dark .xg-accent, [data-theme="dark"] .xg-accent { fill: #38BDF8; }
+  </style>
+
+
+  <g class="xg-fg" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
+    <polygon points="128,58 188.62,93 188.62,163 128,198 67.38,163 67.38,93" />
+    <line x1="128" y1="58" x2="128" y2="198" />
+    <line x1="67.38" y1="93" x2="188.62" y2="163" />
+    <line x1="188.62" y1="93" x2="67.38" y2="163" />
+  </g>
+
+  <circle class="xg-dot" cx="128" cy="58" r="16" />
+  <circle class="xg-dot" cx="67.38" cy="93" r="16" />
+  <circle class="xg-dot" cx="67.38" cy="163" r="16" />
+  <circle class="xg-dot" cx="128" cy="128" r="16" />
+  <circle class="xg-accent" cx="188.62" cy="93" r="16" />
+  <circle class="xg-accent" cx="188.62" cy="163" r="16" />
+  <circle class="xg-accent" cx="128" cy="198" r="16" />
+</svg>

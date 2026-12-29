@@ -1,7 +1,29 @@
-/* Landing page. The planner owns the draft, AI setup and generation. */
+/* Landing page. The planner owns the draft and generation. */
 (function () {
   'use strict';
   I18N.apply(document);
+
+  // Both study links share a destination. Choosing a mode never opens the link.
+  var modeKey = 'tf-home-study-mode', modePicker = document.querySelector('.study-mode');
+  var studyLinks = document.querySelectorAll('[data-study-link]');
+  function setStudyMode(mode) {
+    var focus = mode === 'focus';
+    modePicker.querySelector(focus ? '[value="focus"]' : '[value="pick"]').checked = true;
+    studyLinks.forEach(function (link) {
+      link.href = focus ? 'study.html?focus=1' : 'study.html?maker=1';
+    });
+  }
+  function restoreStudyMode() {
+    try { setStudyMode(localStorage.getItem(modeKey)); } catch (e) { /* Keep this page's choice. */ }
+  }
+  restoreStudyMode();
+  modePicker.addEventListener('change', function (event) {
+    setStudyMode(event.target.value);
+    try { localStorage.setItem(modeKey, event.target.value); } catch (e) {}
+  });
+  window.addEventListener('storage', function (event) {
+    if (event.key === modeKey || event.key === null) restoreStudyMode();
+  });
 
   // A projection, not a live user count. Every browser uses the same UTC+8
   // calendar and the same repeating daily rates, from 0.20% through 0.50%.
@@ -17,7 +39,9 @@
     estimateTimer = setTimeout(showPlanningEstimate, baseTime + (days + 1) * dayMs - now);
   }
   showPlanningEstimate();
-  window.addEventListener('pageshow', function (event) { if (event.persisted) showPlanningEstimate(); });
+  window.addEventListener('pageshow', function (event) {
+    if (event.persisted) { showPlanningEstimate(); restoreStudyMode(); }
+  });
 
   var goal = document.getElementById('goal'), examples = document.getElementById('examples');
   var compact = matchMedia('(max-width: 670px)');
@@ -53,28 +77,23 @@
     }
   });
 
-  var settings = document.getElementById('settings'), lang = document.getElementById('language');
-  var appearance = document.getElementById('appearance');
-  lang.add(new Option(t('lang.system'), 'system'));
-  I18N.langs().forEach(function (l) { lang.add(new Option(l.name, l.id)); });
-  lang.value = I18N.preference();
-  lang.addEventListener('change', function () {
-    I18N.setLang(lang.value);
+  // Actions used by the same settings dialog as the study and maker.
+  window.switchLang = function (lang) {
+    I18N.setLang(lang);
     location.reload();
-  });
-  function syncAppearance() { appearance.value = Theme.get(); }
-  syncAppearance();
-  Theme.onChange(syncAppearance);
-  appearance.addEventListener('change', function () { Theme.set(appearance.value); });
+  };
+  window.switchDie = function (pid) {
+    PROFILES.setProfile(pid);
+    location.assign('study.html?focus=1');
+  };
+  window.openMaker = function () { location.assign('study.html?maker=1'); };
   document.getElementById('theme').addEventListener('click', Theme.toggle);
-  settings.addEventListener('toggle', syncAppearance);
-  function dismiss(event) { if (!settings.contains(event.target)) settings.open = false; }
-  document.addEventListener('click', dismiss);
-  document.addEventListener('focusin', dismiss);
-  document.addEventListener('keydown', function (event) {
-    if (settings.open && event.key === 'Escape') {
-      settings.open = false;
-      settings.querySelector('summary').focus();
-    }
-  });
+
+  // Preview the round badge on the same page with ?logo=a.
+  if (new URLSearchParams(location.search).get('logo') === 'a') {
+    var mark = document.querySelector('.brand-stars');
+    function syncBadge() { mark.src = 'brand/xingo-logo-' + Theme.scheme() + '.svg'; }
+    syncBadge();
+    Theme.onChange(syncBadge);
+  }
 })();
