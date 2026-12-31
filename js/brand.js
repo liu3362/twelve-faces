@@ -3,7 +3,7 @@
   'use strict';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const front = Math.PI / 5;
-  document.querySelectorAll('.brand-stars').forEach(canvas => {
+  document.querySelectorAll('canvas.brand-stars').forEach(canvas => {
     const ctx = canvas.getContext('2d');
     const size = 32, scale = canvas.width / size;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);

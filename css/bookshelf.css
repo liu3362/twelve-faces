@@ -34,6 +34,10 @@ body:has(#mkGuide[open], #settings[open]) { overflow:hidden }
 .lib-top .lib-wrap { min-height:68px }
 #library .lib-top .lib-back { font-size:14px; color:var(--sub); border-right:1px solid var(--edge); padding-right:18px; margin-right:4px }
 .lib-brand { --mark:34px; margin-right:auto; font-size:18px; gap:8px; line-height:1.24 }
+.maker-badge { display:none; background:url("../brand/xingo-logo-light.svg") center / contain no-repeat }
+[data-scheme=dark] .maker-badge { background-image:url("../brand/xingo-logo-dark.svg") }
+#lib-home:not([hidden]) ~ .lib-brand .maker-badge { display:block }
+#lib-home:not([hidden]) ~ .lib-brand canvas { display:none }
 #library #mk-resume { display:flex; align-items:center; gap:12px; font-size:14px; color:var(--green); font-weight:650; margin-right:6px }
 #mk-current { max-width:32vw; font-size:13px; font-weight:500; color:var(--sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 #mk-resume:hover span:last-child { text-decoration:underline; text-underline-offset:3px }
