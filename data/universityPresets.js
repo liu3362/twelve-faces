@@ -6,7 +6,7 @@
  * - 结构兼容未来迁移至 Cloudflare D1 接口
  */
 
-const PRESET_DISCLAIMER = '按高校公开培养方案整理 · 供自学参考';
+const PRESET_DISCLAIMER = '按高校公开培养方案整理 · 供自学使用';
 
 const PRESET_CATEGORIES = [
   { id: 'all', label: '全部 24' },

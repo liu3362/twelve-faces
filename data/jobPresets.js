@@ -1,5 +1,5 @@
 /* 岗位预置库。简表每行依次为技能全名、面上短名、工具、入门练习和在岗任务。 */
-const JOB_PRESET_DISCLAIMER = '按行业通用岗位能力模型整理 · 供自学参考';
+const JOB_PRESET_DISCLAIMER = '按行业通用岗位能力模型整理 · 供自学使用';
 
 const JOB_PRESET_CATEGORIES = [
   { id: 'all', label: '全部 {n}' },
